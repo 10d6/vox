@@ -1,0 +1,82 @@
+# Vox development plan
+
+Vox is a physically modelled singing voice on synthkit. The research behind it
+is in [10d6/instrument-research](https://github.com/10d6/instrument-research)
+(`docs/voice/`, `data/voice_measurements/`, `tools/voice_proto/`). This page is
+the working plan; update it when a milestone lands or a decision changes.
+
+## Decisions (December 2026)
+
+| Topic | Decision |
+|---|---|
+| Identity | name "Vox", id `vox`, plugin code `Voxs`, vendor `Tend` (permanent) |
+| Architecture | the research's v1: LF/Rd glottal source + Kelly–Lochbaum tract with a nasal branch, at 2× oversampling, starting from `tools/voice_proto/voice_dsp.h` |
+| Controllers | keyboard: velocity, mod wheel, aftertouch, and the page's on-screen wheels and knobs. No MPE or breath controller for now; a CC 2 breath mapping is cheap to add but not a priority. MPE needs a synthkit change and waits until someone plays MPE |
+| UI | synthkit's standard page. A custom page (vowel map, singer figure) is a later decision |
+| Order after M2 | words (M3) or choir (M4): decided after M2 |
+| Licence | none chosen yet; see [`LICENSING.md`](LICENSING.md) for the most permissive option the inputs allow today |
+
+## Milestones
+
+Each milestone is one or more PRs with a Pages preview and renders; plugin zips
+go to the owner at each milestone.
+
+### M1: "It sings" (port of the prototype)
+- Move `voice_dsp.h` into `src/dsp/`; generate the vowel tables from the
+  research repo's CC0 area functions (`hillenbrand1995_rigid_areas.csv`) with a
+  script in `tools/`, recording the source commit.
+- Design the parameter IDs for the long run before any release: intent
+  controls on top, the physical layer (Rd, breath, velum, tract length…)
+  underneath. IDs never change once released.
+- Upgrades over the prototype: a continuous vowel position (morph between
+  shapes, not a menu), continuous tract length so voice type is a range,
+  smoothing on every control.
+- Tests: render scenarios, `--check`, `stress.py`, browser-vs-native, and a
+  formant regression test against Hillenbrand's targets (the method of the
+  research repo's `voice_proto_check.py`) so DSP changes can't move the vowels.
+- Budget: one voice ≥ 200× real time natively, solo + 4 voices ≥ 4× in the
+  browser (research plan §2.1).
+
+### M2: An expressive solo singer
+- Intent controls (research `singer_technique_and_control.md` §2): dynamics,
+  vowel, brightness, breathiness, register, twang, vibrato, support; grit as a
+  placeholder.
+- Measured couplings: breath pressure doubling per octave; messa di voce
+  asymmetry (decrescendo ≈ 0.82 of the crescendo time); ≈ +1 ct/dB pitch drift.
+- Register M1/M2 by pitch and voice type; ring and twang as tract controls;
+  resonance tuning (sopranos R1:f0, belt R1:2f0).
+- Vibrato with measured rate, extent, onset delay and irregularity.
+- Legato from VocalSet transitions (overshoot, glide time); onsets hard /
+  balanced / aspirate.
+- Keyboard mapping: velocity → initial dynamics and onset hardness; mod wheel
+  → dynamics; aftertouch → vibrato depth.
+- First-wave presets: opera soprano, baritone, MT belt, MT legit, pop
+  intimate, choir voice, child (unvalidated).
+
+### M3: Words (or M4 first; decided after M2)
+- v1 phonemes: 12 vowels, 5 diphthongs as tract trajectories, /m n ŋ l w j/.
+- A lyric track in custom state (ARPAbet syllables, advanced by note-ons).
+  Entry through the standard page's means (messages or a minimal panel)
+  until a custom page exists.
+- Consonants at note-on in live play; anticipation before the beat only where
+  lookahead exists (sequenced playback).
+- Check CMUdict's licence before bundling any dictionary.
+
+### M4: Choir
+- Per-singer variation (research `choir.md`): pitch scatter, formant smear,
+  independent vibrato, onset scatter, voice quality.
+- Several singers per note inside one synth voice; SATB as a Multi.
+- A light-choir mode and WASM SIMD for the browser; the "how many full
+  singers" listening test sets the cost.
+
+### M5: Styles and more phonemes
+- Wave 2 gestures: scoops, falls, runs, blue notes, register flips.
+- Wave 3: aperiodic grit, period doubling (kargyraa), sygyt.
+- /h/ and fricatives, then plosives.
+- Self-oscillating folds stay an offline research track.
+
+## Throughout
+- Kit gaps go to synthkit as PRs (doc or code), then the submodule moves.
+- vox becomes the home of the voice DSP; the research prototype's README will
+  point here.
+- Every imported resource goes in `LICENSING.md`'s ledger in the same PR.
