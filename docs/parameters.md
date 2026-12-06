@@ -15,8 +15,7 @@ Two layers, following the research's control design
   values from their settings through the measured coupling rules (breath
   pressure with pitch, tilt with dynamics…), so the physical parameters
   become each patch's base values rather than being replaced. Still planned:
-  `voice.bright`, `voice.twang`, `voice.ring` (M2b), `voice.grit`,
-  `voice.diction`.
+  `voice.grit`, `voice.diction`.
 
 ## Intent layer (M2a)
 
@@ -29,6 +28,18 @@ Details and sources: [`dynamics.md`](dynamics.md).
 | `voice.pitchLevel` | Level per octave | 0–12 dB | 6 | Louder up the singer's range (±1.5 octaves from its middle, by tract length). |
 | `voice.register` | Register | Auto, Chest, Head | Auto | Auto: by pitch for the tract length, per note, with hysteresis in legato. |
 | `voice.support` | Support | 0–1 | 0.8 | Pitch steadiness against dynamics: 0.7 ct/dB of drift at 0.8, 2.3 at 0. Modulatable. |
+
+## Intent layer (M2b): resonance
+
+Details and sources: [`resonance.md`](resonance.md).
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `voice.bright` | Brightness | −1–1 | 0 | Dark (rounded lips, softer source) to bright (ring, spread lips, pressed). Modulatable. |
+| `voice.ring` | Ring | 0–1 | 0.2 | The singer's formant: narrow epilarynx, wide pharynx. Grows 0.02 per dB above mf. Modulatable. |
+| `voice.twang` | Twang | 0–1 | 0 | Aryepiglottic narrowing: bright, cutting, F1/F2 up. Modulatable. |
+| `voice.tuning` | Resonance tuning | Off, Classical, Belt | Classical | Classical: R1 just above f0 once f0 nears it. Belt: R1 on 2 f0 (300–750 Hz). |
+| `voice.tuneAmt` | Tuning strength | 0–1 | 0.8 | How far R1 moves toward the rule's target (in log frequency). Modulatable. |
 
 ## Physical layer (M1)
 

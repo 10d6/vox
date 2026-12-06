@@ -12,6 +12,9 @@
     "tract.nasal": 1.0,
     "vib.depth": 15,
     "voice.dynamics": -14,
-    "vib.onset": 0.5
+    "vib.onset": 0.5,
+    "voice.ring": 0.0,
+    "voice.bright": -0.3,
+    "voice.tuning": 0
   }
 }

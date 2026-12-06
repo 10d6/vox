@@ -38,11 +38,14 @@ from CI at milestones.
    licence changes. Never ship numbers or code from non-commercial or GPL
    sources.
 
-10. **Generated tables.** `src/dsp/vowels.h` (tools/make_vowels.py) and
-    `src/dsp/levels.h` (`vox_levels --write`) are generated. Any change to the
-    sound path of `src/dsp/voice_dsp.h` or the vowel data means re-running
-    `vox_levels --write src/dsp/levels.h`; CI's `vox_levels --check` fails
-    otherwise.
+10. **Generated tables.** `src/dsp/vowels.h` (tools/make_vowels.py),
+    `src/dsp/levels.h` (`vox_levels --write`) and `src/dsp/tuning.h`
+    (`vox_tuning --write`) are generated. Any change to the sound path of
+    `src/dsp/voice_dsp.h` or the vowel data means re-running `vox_levels
+    --write src/dsp/levels.h`; any change to the tract or to `src/dsp/shaping.h`
+    means re-running `vox_tuning --write src/dsp/tuning.h`. CI's `--check`
+    steps fail otherwise. (`shaping.h` includes `tuning.h`: if it's missing,
+    restore it from git before building the tool.)
 
 ## Fresh workspace
 

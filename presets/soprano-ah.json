@@ -13,6 +13,10 @@
     "src.breath": 0.04,
     "voice.register": 2,
     "vib.onset": 0.1,
-    "voice.dynamics": -6
+    "voice.dynamics": -6,
+    "voice.ring": 0.5,
+    "voice.bright": 0.2,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.9
   }
 }

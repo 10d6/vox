@@ -45,7 +45,7 @@ go to the owner at each milestone.
   §8.3); loudness varies with pitch and vowel until M2's dynamics.
 
 ### M2: An expressive solo singer
-Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](docs/dynamics.md)); **M2b** brightness, ring, twang, resonance tuning; **M2c** legato, onsets, presets.
+Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](docs/dynamics.md)); **M2b** brightness, ring, twang, resonance tuning (PR #4, [`docs/resonance.md`](docs/resonance.md)); **M2c** legato, onsets, presets.
 
 - Intent controls (research `singer_technique_and_control.md` §2): dynamics,
   vowel, brightness, breathiness, register, twang, vibrato, support; grit as a

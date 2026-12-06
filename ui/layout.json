@@ -53,6 +53,33 @@
       ]
     },
     {
+      "title": "Resonance",
+      "controls": [
+        {
+          "param": "voice.bright",
+          "size": "large",
+          "info": "Dark to bright: the 'forward / back' axis singers talk about. Bright adds ring, spreads the lips and presses the source a little; dark rounds the lips and softens it."
+        },
+        {
+          "param": "voice.ring",
+          "info": "The singer's formant: a narrow tube just above the vocal folds inside a wide pharynx, which gathers F3–F5 into one peak near 3 kHz. Classical singers use it to carry over an orchestra. Grows a little with dynamics."
+        },
+        {
+          "param": "voice.twang",
+          "info": "Narrowing just above the vocal folds (the aryepiglottic region): bright, cutting, 'megaphone'. Not nasality, which is the Nasal control."
+        },
+        {
+          "param": "voice.tuning",
+          "type": "segmented",
+          "info": "How the singer moves the first resonance on high notes. Classical: keeps it just above the note (sopranos), so vowels converge up high. Belt: puts it on the second harmonic, 300–750 Hz, for the belt's bright H2 (use Chest register)."
+        },
+        {
+          "param": "voice.tuneAmt",
+          "info": "How far the singer goes: 0 keeps each vowel's own shape at every pitch."
+        }
+      ]
+    },
+    {
       "title": "Singer",
       "controls": [
         {

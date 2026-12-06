@@ -11,6 +11,10 @@
     "src.rd": 0.8,
     "src.rough": 0.1,
     "vib.irregular": 0.6,
-    "voice.register": 0
+    "voice.register": 0,
+    "voice.ring": 0.1,
+    "voice.bright": -0.2,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.5
   }
 }

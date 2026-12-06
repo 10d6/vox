@@ -9,6 +9,9 @@
     "tract.length": 18.5,
     "vib.depth": 35,
     "vib.rate": 4.9,
-    "src.rd": 0.8
+    "src.rd": 0.8,
+    "voice.ring": 0.6,
+    "voice.bright": -0.2,
+    "voice.tuning": 1
   }
 }
