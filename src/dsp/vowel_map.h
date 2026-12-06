@@ -70,10 +70,8 @@ inline GroupWeights locateGroup(float lengthCm) {
   return g;
 }
 
-// Areas (cm^2) at kVowelSections points, glottis to lips, for a map point and a tract length.
-inline void vowelAreas(float back, float close, float lengthCm, float* areas) {
-  const VowelWeights v = locateVowel(back, close);
-  const GroupWeights g = locateGroup(lengthCm);
+// Areas (cm^2) at kVowelSections points, glottis to lips, for located vowel and group weights.
+inline void vowelAreas(const VowelWeights& v, const GroupWeights& g, float* areas) {
   for (int s = 0; s < kVowelSections; ++s) {
     float la0 = 0.f, la1 = 0.f;
     for (int k = 0; k < 3; ++k) {
@@ -82,6 +80,11 @@ inline void vowelAreas(float back, float close, float lengthCm, float* areas) {
     }
     areas[s] = std::exp(la0 + g.w1 * (la1 - la0));
   }
+}
+
+// ... for a map point and a tract length.
+inline void vowelAreas(float back, float close, float lengthCm, float* areas) {
+  vowelAreas(locateVowel(back, close), locateGroup(lengthCm), areas);
 }
 
 }  // namespace vox

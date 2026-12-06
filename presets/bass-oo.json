@@ -7,8 +7,8 @@
     "vowel.back": 0.908,
     "vowel.close": 0.871,
     "tract.length": 18.5,
-    "vib.depth": 30,
-    "vib.rate": 5.0,
-    "src.rd": 1.0
+    "vib.depth": 35,
+    "vib.rate": 4.9,
+    "src.rd": 0.8
   }
 }

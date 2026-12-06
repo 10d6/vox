@@ -12,7 +12,9 @@ conditions that no code licence can remove:
 1. **Attribution for CC BY 4.0 data.** Numbers derived from VocalSet, EMVD,
    LibriSpeech, vocadito or Rosen et al. (2024) must be credited wherever they
    ship (a NOTICE file, the README and the plugin's about text). This does not
-   constrain the code's licence.
+   constrain the code's licence. Since M2a Vox ships VocalSet-derived numbers;
+   the credit is in [`NOTICE.md`](NOTICE.md). Still to do before a release: the
+   same credit in the plugin zips and the page's about text.
 2. **Plugin binaries are under JUCE's terms too.** Under JUCE's AGPLv3 option
    the binaries would have to be AGPL; to keep the release permissive, the
    plugins need JUCE's non-AGPL licence (Starter or paid). The web build and
@@ -34,8 +36,8 @@ imports something.
 | `tools/voice_proto/voice_dsp.h` (instrument-research @ 0ef437f) | DSP core, in use as `src/dsp/voice_dsp.h` (M1) | MIT (owner's) | keep MIT notice, or relicense as owner | 2026-12-06 |
 | `hillenbrand1995_rigid_areas.csv`, `hillenbrand1995_targets.csv` (instrument-research @ 0ef437f) | vowel shapes and formant targets, in use as `src/dsp/vowels.h` (M1) | CC0 (from published facts) | cite Hillenbrand et al. 1995 (courtesy) | 2026-12-06 |
 | `story2008_*`, `story_hillenbrand1995_*` | MRI-seeded shapes (optional) | CC0 (facts) | cite Story 2008 (courtesy) | 2026-12-06 |
-| `lf_rd_source_table.csv` | Rd per dynamic (M2) | CC0 (model) | none | 2026-12-06 |
-| `vocalset_*` | vibrato, dynamics, transitions (M2) | CC BY 4.0 | credit "VocalSet (Wilkins et al., 2018)" | 2026-12-06 |
+| `lf_rd_source_table.csv` | Rd per dB of dynamics (M2a, via the research's derivation) | CC0 (model) | none | 2026-12-06 |
+| `vocalset_*` | in use (M2a): couplings to dynamics, vibrato defaults, level per octave; transitions (M2c) | CC BY 4.0 | credit "VocalSet (Wilkins et al., 2018)": done in `NOTICE.md` | 2026-12-06 |
 | `rosen2024_*` | breath pressure (M2) | CC BY 4.0 | credit "Rosen, Veillette & Nusbaum (2024)" | 2026-12-06 |
 | `librispeech_*` | consonants (M3, M5) | CC BY 4.0 | credit "LibriSpeech (Panayotov et al., 2015)" | 2026-12-06 |
 | `vocadito_*` | scoops and falls (M5) | CC BY 4.0 | credit "vocadito (Bittner et al., 2021)" | 2026-12-06 |

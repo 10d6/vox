@@ -14,9 +14,21 @@ Two layers, following the research's control design
   breathiness, register, twang, grit, support. These move the physical
   values from their settings through the measured coupling rules (breath
   pressure with pitch, tilt with dynamics…), so the physical parameters
-  become each patch's base values rather than being replaced. Planned IDs:
-  `voice.dynamics`, `voice.bright`, `voice.register`, `voice.twang`,
-  `voice.grit`, `voice.support`, `voice.diction`.
+  become each patch's base values rather than being replaced. Still planned:
+  `voice.bright`, `voice.twang`, `voice.ring` (M2b), `voice.grit`,
+  `voice.diction`.
+
+## Intent layer (M2a)
+
+Details and sources: [`dynamics.md`](dynamics.md).
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `voice.dynamics` | Dynamics | −24–0 dB | −8 | dB below full voice. Sets the level, and with it Rd, breath noise, vibrato extent and a little pitch drift. CC 1 (mod wheel). Modulatable. |
+| `voice.velDyn` | Velocity → dynamics | 0–24 dB | 10 | How much the softest key strike takes off the dynamics. |
+| `voice.pitchLevel` | Level per octave | 0–12 dB | 6 | Louder up the singer's range (±1.5 octaves from its middle, by tract length). |
+| `voice.register` | Register | Auto, Chest, Head | Auto | Auto: by pitch for the tract length, per note, with hysteresis in legato. |
+| `voice.support` | Support | 0–1 | 0.8 | Pitch steadiness against dynamics: 0.7 ct/dB of drift at 0.8, 2.3 at 0. Modulatable. |
 
 ## Physical layer (M1)
 
@@ -27,14 +39,17 @@ Two layers, following the research's control design
 | `vowel.back` | Front–back | 0–1 | 0.612 (/ɑ/) | Vowel map x: 0 front (/i/), 1 back (/o/). Modulatable. |
 | `vowel.close` | Open–close | 0–1 | 0 (/ɑ/) | Vowel map y: 0 open (/ɑ/), 1 close (/i/). Modulatable. |
 | `vowel.glide` | Vowel glide | 5–300 ms | 40 | Time constant of the tract's move to a new shape. |
-| `src.rd` | Pressed–breathy | 0.3–2.7 | 1.0 | Fant's Rd: the LF pulse shape. CC 74. Modulatable. |
-| `src.breath` | Breath noise | 0–0.5 | 0.06 | Aspiration, gated by the glottal opening. Modulatable. |
+| `src.rd` | Pressed–breathy | 0.3–2.7 | 0.8 | Fant's Rd at full voice; softer dynamics (+0.05 per dB) and head voice (+0.3) add to it. CC 74. Modulatable. |
+| `src.breath` | Breath noise | 0–0.5 | 0.05 | Aspiration at full voice, gated by the glottal opening; rises 3 % per dB softer. Modulatable. |
 | `src.rough` | Roughness | 0–1 | 0.2 | Jitter 0.2–2.2 % and shimmer 1–9 % per period (squared curve). Modulatable. |
-| `vib.depth` | Vibrato depth | 0–150 ct | 35 | Peak deviation. CC 1 (the mod wheel) for now; M2 is likely to move the mod wheel to dynamics. Modulatable. |
-| `vib.rate` | Vibrato rate | 3.5–8 Hz | 5.6 | Modulatable. |
+| `vib.depth` | Vibrato depth | 0–150 ct | 40 | Peak deviation at full voice (narrower when softer). Init routes aftertouch to it. Modulatable. |
+| `vib.rate` | Vibrato rate | 3.5–8 Hz | 5.3 | Modulatable. |
+| `vib.onset` | Vibrato onset | 0–1.5 s | 0.2 | Time to full depth at each new (non-legato) note. |
+| `vib.irregular` | Irregularity | 0–1 | 0.3 | Random wander of rate (±8 %) and depth (±25 %). Modulatable. |
 
 Kit defaults changed: `env1.attack` 0.03 s, `env1.decay` 0.3 s,
-`env1.sustain` 1, `env1.release` 0.18 s.
+`env1.sustain` 1, `env1.release` 0.18 s, `env1.velocity` 0 (velocity acts
+through dynamics).
 
 ## The vowel map
 
