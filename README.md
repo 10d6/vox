@@ -1,7 +1,17 @@
 # Vox
 
-A synth built on [synthkit](https://github.com/10d6/synthkit). It runs in the
-browser and as a VST3 / AU plugin.
+A physically modelled singing voice, built on
+[synthkit](https://github.com/10d6/synthkit). It runs in the browser and as a
+VST3 / AU plugin.
+
+A glottal source (the LF model, shaped by Fant's Rd) drives a waveguide vocal
+tract with a nasal branch. The vowel is a point on a vowel chart and the
+singer's size is the tract's length, both blended from tube shapes fitted to
+published vowel measurements. The research behind it is in
+[10d6/instrument-research](https://github.com/10d6/instrument-research)
+(`docs/voice/`). Plans: [`PLAN.md`](PLAN.md); parameters:
+[`docs/parameters.md`](docs/parameters.md); credits and licensing:
+[`LICENSING.md`](LICENSING.md).
 
 ## Playing it
 
@@ -19,7 +29,11 @@ browser and as a VST3 / AU plugin.
 git clone --recursive <this repo>
 cmake -S . -B build && cmake --build build
 ./build/vox_render --check . --out renders     # every check; WAVs into renders/
+./build/vox_formants --table                   # the vowels still match their targets
 ```
+
+`src/dsp/vowels.h` is generated: `python3 -I tools/make_vowels.py
+<instrument-research checkout> src/dsp/vowels.h` (needs numpy and scipy).
 
 The browser page and the plugins are built the same way as in synthkit: see
 [`synthkit/API.md`](synthkit/API.md) §11–12.
@@ -29,7 +43,9 @@ The browser page and the plugins are built the same way as in synthkit: see
 | | |
 |---|---|
 | `synth.json` | identity (name, IDs, plugin codes) and kit features |
-| `src/` | the sound engine |
+| `src/` | the sound engine; `src/dsp/` the voice model and vowel data |
+| `tools/` | the vowel table generator and the formant check |
+| `docs/` | parameter reference |
 | `presets/` | factory presets (`init.json` is what a new instance starts on); a subfolder is a category |
 | `tests/` | render scenarios checked in CI |
 | `ui/layout.json` | the panel layout (and `ui/custom.js` for custom widgets, `ui/style.css` for styles, or `ui/page.js` for a page of the synth's own: API.md §9a) |

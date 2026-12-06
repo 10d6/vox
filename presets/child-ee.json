@@ -1,0 +1,14 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Child ee",
+  "params": {
+    "vowel.back": 0.0,
+    "vowel.close": 1.0,
+    "tract.length": 13.6,
+    "vib.depth": 10,
+    "src.rd": 1.2,
+    "src.breath": 0.1
+  }
+}

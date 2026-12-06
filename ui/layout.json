@@ -1,8 +1,19 @@
 {
-  "theme": { "accent": "#2457d6" },
+  "theme": { "accent": "#b5487a" },
   "sections": [
-    { "title": "Oscillator", "controls": [ { "param": "osc.wave" } ] },
-    { "title": "Filter", "controls": [ { "param": "filter.cutoff", "size": "large" }, { "param": "filter.reso" } ] },
+    { "title": "Vowel", "controls": [
+      { "type": "xy", "params": ["vowel.back", "vowel.close"], "info": "The vowel chart: front vowels left, back right; close (ee, oo) at the top, open (ah) at the bottom. Corners: ee top left, oo top right, ah bottom middle." },
+      { "param": "vowel.back" }, { "param": "vowel.close" }, { "param": "vowel.glide" }
+    ]},
+    { "title": "Singer", "controls": [
+      { "param": "tract.length", "size": "large", "info": "Vocal tract length, glottis to lips: about 13.6 cm for a child, 14.5–15 for a woman, 17–18.5 for a man. Longer sounds darker and bigger. Takes effect from the next note." },
+      { "param": "tract.nasal", "info": "How far the soft palate opens into the nose (cm²)." }
+    ]},
+    { "title": "Source", "controls": [
+      { "param": "src.rd", "size": "large", "info": "Glottal pulse shape (Fant's Rd): pressed and bright at the left, modal near 1, breathy and soft at the right. CC 74." },
+      { "param": "src.breath" }, { "param": "src.rough" }
+    ]},
+    { "title": "Vibrato", "controls": [ { "param": "vib.depth" }, { "param": "vib.rate" } ] },
     { "kit": "env1", "title": "Amp envelope" },
     { "kit": "lfo1" },
     { "kit": "modMatrix", "wide": true },

@@ -21,7 +21,7 @@ the working plan; update it when a milestone lands or a decision changes.
 Each milestone is one or more PRs with a Pages preview and renders; plugin zips
 go to the owner at each milestone.
 
-### M1: "It sings" (port of the prototype)
+### M1: "It sings" (port of the prototype) — done, PR #2
 - Move `voice_dsp.h` into `src/dsp/`; generate the vowel tables from the
   research repo's CC0 area functions (`hillenbrand1995_rigid_areas.csv`) with a
   script in `tools/`, recording the source commit.
@@ -36,6 +36,13 @@ go to the owner at each milestone.
   research repo's `voice_proto_check.py`) so DSP changes can't move the vowels.
 - Budget: one voice ≥ 200× real time natively, solo + 4 voices ≥ 4× in the
   browser (research plan §2.1).
+- Result: vowel map (back/close, an XY pad), continuous tract length (applied
+  per note), an Rd shape table; same speed as the prototype; formants within
+  1.5–2.6 % median of Hillenbrand's means. Parameters in
+  [`docs/parameters.md`](docs/parameters.md).
+- Left for later: tract length changing mid-note (needs a fractional-delay end
+  section, research KB §11); /u/'s F1 sits 12–14 % low (no wall losses, KB
+  §8.3); loudness varies with pitch and vowel until M2's dynamics.
 
 ### M2: An expressive solo singer
 - Intent controls (research `singer_technique_and_control.md` §2): dynamics,

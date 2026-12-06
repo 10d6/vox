@@ -1,0 +1,10 @@
+{
+  "patch": {
+    "synthkit": 1, "synth": "vox", "patchVersion": 1, "name": "Vowel sweep",
+    "params": { "lfo1.rate": 0.4, "vib.depth": 0, "vowel.close": 0.5 },
+    "mod": [ { "src": "lfo1", "dst": "vowel.back", "amt": 1 }, { "src": "lfo1", "dst": "vowel.close", "amt": 0.5 } ]
+  },
+  "length": 6,
+  "events": [ { "t": 0, "on": 55, "vel": 100 }, { "t": 5, "off": 55 } ],
+  "expect": { "soundBy": 0.1, "silentAfter": 5.8, "peakBelow": -1 }
+}

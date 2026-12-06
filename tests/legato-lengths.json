@@ -1,0 +1,11 @@
+{
+  "patch": "init",
+  "params": { "voiceMode": 2, "glide": 0.08 },
+  "length": 5,
+  "events": [
+    { "t": 0, "on": 57, "vel": 90 }, { "t": 0.8, "on": 60, "vel": 90 }, { "t": 0.85, "off": 57 },
+    { "t": 1.6, "on": 64, "vel": 90 }, { "t": 1.65, "off": 60 }, { "t": 2.4, "off": 64 },
+    { "t": 3.0, "on": 81, "vel": 127 }, { "t": 4.0, "off": 81 }
+  ],
+  "expect": { "soundBy": 0.05, "silentAfter": 4.7, "peakBelow": -1 }
+}

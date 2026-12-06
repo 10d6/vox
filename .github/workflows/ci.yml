@@ -34,6 +34,10 @@ jobs:
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build
       - name: Checks (scenarios, presets, sample rates, block sizes, random patches)
         run: ./build/${SYNTH}_render --check . --out renders
+      - name: Formants (the fitted vowels still land on Hillenbrand's means)
+        run: ./build/vox_formants --table
+      - name: Random playing (every note must stop)
+        run: python3 synthkit/tools/stress.py build/${SYNTH}_render 200
       - name: Upload renders
         if: always()
         uses: actions/upload-artifact@v6
