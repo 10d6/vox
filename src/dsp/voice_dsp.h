@@ -3,8 +3,9 @@
 // prepare(), no exceptions: suitable for synthkit's audio thread.
 //
 // From 10d6/instrument-research tools/voice_proto/voice_dsp.h @ 0ef437f (MIT licence, see
-// LICENSING.md). Changes in Vox: a precomputed LF shape table (LFShapeTable), and the tract's
-// length set apart from its target shape (Tract::configure / setTarget).
+// LICENSING.md). Changes in Vox: a precomputed LF shape table (LFShapeTable), the tract's length
+// set apart from its target shape (Tract::configure / setTarget), and vibrato onset and
+// irregularity (VoiceParams::vibOnset, vibIrregular).
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -351,6 +352,8 @@ struct VoiceParams {
   float breath = 0.05f;       // aspiration noise level relative to the voiced source
   float vibRate = 5.5f;       // Hz
   float vibCents = 0.f;       // peak deviation, cents
+  float vibOnset = 0.f;       // s: depth rises (smoothstep) from 0 at the note's start to full
+  float vibIrregular = 0.f;   // 0..1: slow random wander of rate (up to +-8 %) and depth (+-25 %)
   float jitter = 0.003f, shimmer = 0.02f;
   float flutterCents = 6.f;   // slow random drift (Klatt-style sum of sines)
   float velum = 0.f;          // cm^2
@@ -366,7 +369,10 @@ class Singer {
     rng_.s = seed * 40503u + 7u;
     vibPhase_ = rng_.uni() * kPi; flutPhase_[0] = rng_.uni() * 6.f; flutPhase_[1] = rng_.uni() * 6.f; flutPhase_[2] = rng_.uni() * 6.f;
     dc_ = 0.f; dcIn_ = 0.f; noiseHp_ = 0.f;
+    vibAge_ = 0.f; wanderRate_ = rng_.gauss(); wanderDepth_ = rng_.gauss();
   }
+  // A note starts (not a legato change): vibrato depth ramps up again from here.
+  void noteOn() { vibAge_ = 0.f; }
   Tract& tract() { return tract_; }
   LFSource& source() { return src_; }
   void set(const VoiceParams& p) {
@@ -382,10 +388,22 @@ class Singer {
       if (--modCount_ <= 0) {
         modCount_ = kModEvery;
         const float dt = kModEvery * dtOut;
-        vibPhase_ += 2 * kPi * p_.vibRate * dt; if (vibPhase_ > 2 * kPi) vibPhase_ -= 2 * kPi;
+        // irregularity: two slow (~1.5 Hz) unit-variance random walks, for rate and depth
+        const float a = 1.f - std::exp(-2 * kPi * 1.5f * dt), gscale = std::sqrt((2.f - a) / a);
+        wanderRate_ += a * (gscale * rng_.gauss() - wanderRate_);
+        wanderDepth_ += a * (gscale * rng_.gauss() - wanderDepth_);
+        const float irr = p_.vibIrregular;
+        const float rate = p_.vibRate * (1.f + irr * 0.08f * std::clamp(wanderRate_, -2.5f, 2.5f));
+        float depth = p_.vibCents * std::max(0.f, 1.f + irr * 0.25f * std::clamp(wanderDepth_, -2.5f, 2.5f));
+        vibAge_ += dt;
+        if (p_.vibOnset > 0.f && vibAge_ < p_.vibOnset) {
+          const float x = vibAge_ / p_.vibOnset;
+          depth *= x * x * (3.f - 2.f * x);
+        }
+        vibPhase_ += 2 * kPi * rate * dt; if (vibPhase_ > 2 * kPi) vibPhase_ -= 2 * kPi;
         for (int j = 0; j < 3; ++j) { flutPhase_[j] += 2 * kPi * kFlut[j] * dt; if (flutPhase_[j] > 2 * kPi) flutPhase_[j] -= 2 * kPi; }
         const float flut = p_.flutterCents / 3.f * (std::sin(flutPhase_[0]) + std::sin(flutPhase_[1]) + std::sin(flutPhase_[2]));
-        const float cents = p_.vibCents * std::sin(vibPhase_) + flut;
+        const float cents = depth * std::sin(vibPhase_) + flut;
         src_.setF0(p_.f0 * std::exp2(cents / 1200.f));
       }
       float y[2];
@@ -411,6 +429,7 @@ class Singer {
   LFSource src_; Tract tract_; Decimator2 dec_; Rng rng_;
   VoiceParams p_;
   float vibPhase_ = 0.f, flutPhase_[3] = {0, 0, 0}, dc_ = 0.f, dcIn_ = 0.f, noiseHp_ = 0.f;
+  float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f;
 };
 
 }  // namespace vox

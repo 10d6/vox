@@ -3,5 +3,12 @@
   "synth": "vox",
   "patchVersion": 1,
   "name": "Init",
-  "params": {}
+  "params": {},
+  "mod": [
+    {
+      "src": "aftertouch",
+      "dst": "vib.depth",
+      "amt": 0.4
+    }
+  ]
 }

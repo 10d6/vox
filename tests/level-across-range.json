@@ -1,0 +1,49 @@
+{
+ "patch": "init",
+ "params": {
+  "tract.length": 17.1,
+  "voice.pitchLevel": 0,
+  "voice.velDyn": 0,
+  "voice.dynamics": -8,
+  "vib.depth": 0
+ },
+ "length": 4.2,
+ "events": [
+  {
+   "t": 0,
+   "on": 43,
+   "vel": 100
+  },
+  {
+   "t": 1.8,
+   "off": 43
+  },
+  {
+   "t": 2.0,
+   "on": 67,
+   "vel": 100
+  },
+  {
+   "t": 3.8,
+   "off": 67
+  }
+ ],
+ "expect": {
+  "soundBy": 0.05,
+  "silentAfter": 4.15,
+  "levelAt": [
+   {
+    "t": 1.2,
+    "above": -35,
+    "below": -25,
+    "window": 0.3
+   },
+   {
+    "t": 3.2,
+    "above": -35,
+    "below": -25,
+    "window": 0.3
+   }
+  ]
+ }
+}

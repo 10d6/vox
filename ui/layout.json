@@ -1,23 +1,120 @@
 {
-  "theme": { "accent": "#b5487a" },
+  "theme": {
+    "accent": "#b5487a"
+  },
   "sections": [
-    { "title": "Vowel", "controls": [
-      { "type": "xy", "params": ["vowel.back", "vowel.close"], "info": "The vowel chart: front vowels left, back right; close (ee, oo) at the top, open (ah) at the bottom. Corners: ee top left, oo top right, ah bottom middle." },
-      { "param": "vowel.back" }, { "param": "vowel.close" }, { "param": "vowel.glide" }
-    ]},
-    { "title": "Singer", "controls": [
-      { "param": "tract.length", "size": "large", "info": "Vocal tract length, glottis to lips: about 13.6 cm for a child, 14.5–15 for a woman, 17–18.5 for a man. Longer sounds darker and bigger. Takes effect from the next note." },
-      { "param": "tract.nasal", "info": "How far the soft palate opens into the nose (cm²)." }
-    ]},
-    { "title": "Source", "controls": [
-      { "param": "src.rd", "size": "large", "info": "Glottal pulse shape (Fant's Rd): pressed and bright at the left, modal near 1, breathy and soft at the right. CC 74." },
-      { "param": "src.breath" }, { "param": "src.rough" }
-    ]},
-    { "title": "Vibrato", "controls": [ { "param": "vib.depth" }, { "param": "vib.rate" } ] },
-    { "kit": "env1", "title": "Amp envelope" },
-    { "kit": "lfo1" },
-    { "kit": "modMatrix", "wide": true },
-    { "kit": "voices" }
+    {
+      "title": "Voice",
+      "controls": [
+        {
+          "param": "voice.dynamics",
+          "size": "large",
+          "info": "How loud and how hard the singer sings, in dB below full voice. Quieter is also breathier, darker and slightly flat; louder brightens, widens the vibrato and goes a little sharp. The mod wheel (CC 1)."
+        },
+        {
+          "param": "voice.velDyn",
+          "info": "How much a soft key strike takes off the dynamics (dB at the softest velocity)."
+        },
+        {
+          "param": "voice.pitchLevel",
+          "info": "How much louder the voice gets per octave up its range, as singers push more breath on high notes (8–9 dB per octave measured; 0 keeps every note equal)."
+        },
+        {
+          "param": "voice.register",
+          "type": "segmented",
+          "info": "Chest (M1) or head (M2). Auto picks by pitch for this tract length, per note, and switches within a legato line only once well past the break."
+        },
+        {
+          "param": "voice.support",
+          "info": "How well the singer holds pitch against dynamics: low support lets crescendos go sharp and soft notes sag flat."
+        }
+      ]
+    },
+    {
+      "title": "Vowel",
+      "controls": [
+        {
+          "type": "xy",
+          "params": [
+            "vowel.back",
+            "vowel.close"
+          ],
+          "info": "The vowel chart: front vowels left, back right; close (ee, oo) at the top, open (ah) at the bottom. Corners: ee top left, oo top right, ah bottom middle."
+        },
+        {
+          "param": "vowel.back"
+        },
+        {
+          "param": "vowel.close"
+        },
+        {
+          "param": "vowel.glide"
+        }
+      ]
+    },
+    {
+      "title": "Singer",
+      "controls": [
+        {
+          "param": "tract.length",
+          "size": "large",
+          "info": "Vocal tract length, glottis to lips: about 13.6 cm for a child, 14.5–15 for a woman, 17–18.5 for a man. Longer sounds darker and bigger. Takes effect from the next note."
+        },
+        {
+          "param": "tract.nasal",
+          "info": "How far the soft palate opens into the nose (cm²)."
+        }
+      ]
+    },
+    {
+      "title": "Source",
+      "controls": [
+        {
+          "param": "src.rd",
+          "size": "large",
+          "info": "Glottal pulse shape (Fant's Rd) at full voice: pressed and bright at the left, breathy at the right. Softer dynamics and head voice add to it. CC 74."
+        },
+        {
+          "param": "src.breath"
+        },
+        {
+          "param": "src.rough"
+        }
+      ]
+    },
+    {
+      "title": "Vibrato",
+      "controls": [
+        {
+          "param": "vib.depth"
+        },
+        {
+          "param": "vib.rate"
+        },
+        {
+          "param": "vib.onset",
+          "info": "Time for the vibrato to reach full depth after a note starts (not on legato notes)."
+        },
+        {
+          "param": "vib.irregular",
+          "info": "Slow random wander of the vibrato's rate and depth. Real singers' vibrato is never metronomic."
+        }
+      ]
+    },
+    {
+      "kit": "env1",
+      "title": "Amp envelope"
+    },
+    {
+      "kit": "lfo1"
+    },
+    {
+      "kit": "modMatrix",
+      "wide": true
+    },
+    {
+      "kit": "voices"
+    }
   ],
   "keyboard": true
 }

@@ -8,7 +8,9 @@
     "vowel.close": 0.0,
     "tract.length": 15.0,
     "vib.depth": 0,
-    "src.rd": 1.1,
-    "src.rough": 0.1
+    "src.rd": 0.8,
+    "src.rough": 0.1,
+    "vib.irregular": 0.6,
+    "voice.register": 0
   }
 }

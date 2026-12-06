@@ -38,6 +38,12 @@ from CI at milestones.
    licence changes. Never ship numbers or code from non-commercial or GPL
    sources.
 
+10. **Generated tables.** `src/dsp/vowels.h` (tools/make_vowels.py) and
+    `src/dsp/levels.h` (`vox_levels --write`) are generated. Any change to the
+    sound path of `src/dsp/voice_dsp.h` or the vowel data means re-running
+    `vox_levels --write src/dsp/levels.h`; CI's `vox_levels --check` fails
+    otherwise.
+
 ## Fresh workspace
 
 A new session starts without the toolchains. Install them first (Ubuntu; the
