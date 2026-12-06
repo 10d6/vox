@@ -28,6 +28,16 @@ from CI at milestones.
    parameter is a message (§9b); a look of the synth's own is `ui/page.js`
    (§9a), with `ui/style.css` for styling either page.
 
+8. **Follow [`PLAN.md`](PLAN.md)** (milestones and decisions) and keep it
+   current. The research lives in 10d6/instrument-research (`docs/voice/`,
+   `data/voice_measurements/`, `tools/voice_proto/`).
+9. **Licensing ([`LICENSING.md`](LICENSING.md)).** No licence is chosen yet.
+   Any PR that imports code, data or a dictionary adds it to the ledger. Flag it
+   to the owner (PR description and reply) whenever a resource's terms would
+   make the "most permissive possible" licence stricter, or a ledger entry's
+   licence changes. Never ship numbers or code from non-commercial or GPL
+   sources.
+
 ## Fresh workspace
 
 A new session starts without the toolchains. Install them first (Ubuntu; the
