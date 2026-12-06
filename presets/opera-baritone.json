@@ -1,0 +1,26 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Opera baritone",
+  "params": {
+    "tract.length": 17.5,
+    "vowel.back": 1.0,
+    "vowel.close": 0.529,
+    "voice.dynamics": -6,
+    "src.rd": 0.7,
+    "src.breath": 0.03,
+    "voice.ring": 0.8,
+    "voice.bright": 0.1,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.4,
+    "vib.depth": 40,
+    "vib.rate": 5.0,
+    "vib.onset": 0.1,
+    "vib.irregular": 0.2,
+    "onset.type": 0.1,
+    "legato.time": 110,
+    "legato.overshoot": 15,
+    "legato.prep": 9
+  }
+}

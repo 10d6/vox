@@ -1,0 +1,22 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Countertenor",
+  "params": {
+    "tract.length": 17.0,
+    "vowel.back": 0.908,
+    "vowel.close": 0.871,
+    "voice.register": 2,
+    "voice.dynamics": -7,
+    "src.rd": 0.5,
+    "src.breath": 0.05,
+    "voice.ring": 0.5,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.3,
+    "vib.depth": 20,
+    "vib.rate": 5.1,
+    "vib.onset": 0.15,
+    "vib.irregular": 0.25
+  }
+}

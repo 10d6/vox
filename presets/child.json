@@ -1,0 +1,19 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Child",
+  "params": {
+    "tract.length": 13.6,
+    "vowel.back": 0.0,
+    "vowel.close": 1.0,
+    "voice.dynamics": -8,
+    "src.rd": 0.7,
+    "src.breath": 0.08,
+    "voice.ring": 0.0,
+    "voice.tuning": 0,
+    "vib.depth": 5,
+    "vib.irregular": 0.5,
+    "onset.type": 0.0
+  }
+}

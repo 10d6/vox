@@ -1,0 +1,28 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Choir soprano",
+  "params": {
+    "tract.length": 14.5,
+    "vowel.back": 0.908,
+    "vowel.close": 0.871,
+    "voice.register": 2,
+    "voice.dynamics": -10,
+    "src.rd": 0.4,
+    "src.breath": 0.06,
+    "voice.ring": 0.05,
+    "voice.bright": -0.2,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.4,
+    "vib.depth": 8,
+    "vib.rate": 5.3,
+    "vib.onset": 0.3,
+    "vib.irregular": 0.6,
+    "onset.type": -0.1,
+    "legato.time": 100,
+    "legato.overshoot": 8,
+    "legato.prep": 5,
+    "out.gain": 4
+  }
+}

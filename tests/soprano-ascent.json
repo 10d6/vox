@@ -1,5 +1,5 @@
 {
- "patch": "presets/soprano-ah.json",
+ "patch": "opera-soprano",
  "params": {
   "vowel.back": 0.0,
   "vowel.close": 1.0,

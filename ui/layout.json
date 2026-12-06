@@ -90,6 +90,10 @@
         {
           "param": "tract.nasal",
           "info": "How far the soft palate opens into the nose (cm²)."
+        },
+        {
+          "param": "out.gain",
+          "info": "Output level after the voice: makes up for soft-sung presets (a close microphone) without changing how they're sung."
         }
       ]
     },
@@ -125,6 +129,32 @@
         {
           "param": "vib.irregular",
           "info": "Slow random wander of the vibrato's rate and depth. Real singers' vibrato is never metronomic."
+        }
+      ]
+    },
+    {
+      "title": "Articulation",
+      "controls": [
+        {
+          "param": "onset.type",
+          "size": "large",
+          "info": "How each note starts from silence. Left: aspirate, breath first and the voice ~90 ms later. Middle: balanced. Right: hard, a quick pressed (glottal) start."
+        },
+        {
+          "param": "onset.velocity",
+          "info": "How much a hard key strike hardens the onset (and a soft one softens it)."
+        },
+        {
+          "param": "legato.time",
+          "info": "Time a legato note change takes, 10 to 90 % of the way (VocalSet singers: 96 ms; fast passages ~60, slow ~115). Use Mono or Legato voicing."
+        },
+        {
+          "param": "legato.overshoot",
+          "info": "How far the pitch swings past the new note before settling (VocalSet: ~15 cents, whatever the interval)."
+        },
+        {
+          "param": "legato.prep",
+          "info": "A small dip the other way before the pitch moves (VocalSet: ~9 cents). The glide waits 40 ms for it."
         }
       ]
     },

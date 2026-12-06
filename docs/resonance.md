@@ -23,7 +23,13 @@ inside a pharynx at least ~6× wider (KB §3.2 [V]).
 Measured on the tract alone: on men's /ɑ/, F3 and F4 move from 2.58/3.58 kHz to about
 2.9/3.4 kHz, and 2.5–3.5 kHz rises 6–8 dB against 0.2–1.5 kHz. Women's /ɑ/ gains little; men's
 /u/ ~8 dB. In the synth's output (4 vowels, two voice sizes, three pitches each), ring 0 → 1
-raises 2–4 kHz relative to 0–2 kHz by 3.5 dB on average. The research's suggestion that ring
+raises 2–4 kHz relative to 0–2 kHz by 3.5 dB on average.
+
+**Limitation (found in M2c).** That is band energy. Measured as VocalSet does (the singing power
+ratio: the strongest peak in 2–4 kHz minus the strongest in 0–2 kHz), ring barely helps: F3 and F4
+approach but don't merge into one peak, and a search over ring geometries found at most ~+3 dB,
+with F1/F2 moving ~20 %. The 1-D tract without piriform sinuses can't form a strong cluster from
+shape alone. The options are in PLAN.md ("Open after M2"). The research's suggestion that ring
 also lowers the larynx (a longer tract) is left out: tract length can't change while a note sounds.
 
 ## Twang (`voice.twang`)
