@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
       for (int r = 0; r < kRds; ++r)
         for (int v = 0; v < kVowelCount; ++v) {
           const float e = at(f, r, g, v) - (M[f][g][v] + B[r]);
-          rs += e * e; ++n; worst = std::max(worst, std::fabs(e));
+          rs += double(e) * e; ++n; worst = std::max(worst, std::fabs(e));
         }
     }
     rsAll += rs; nAll += n;
