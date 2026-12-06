@@ -1,0 +1,14 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Baritone oh",
+  "params": {
+    "vowel.back": 1.0,
+    "vowel.close": 0.529,
+    "tract.length": 17.5,
+    "vib.depth": 45,
+    "vib.rate": 5.2,
+    "src.rd": 0.9
+  }
+}

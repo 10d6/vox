@@ -1,0 +1,15 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Soprano ah",
+  "params": {
+    "vowel.back": 0.612,
+    "vowel.close": 0.0,
+    "tract.length": 14.6,
+    "vib.depth": 55,
+    "vib.rate": 5.4,
+    "src.rd": 0.9,
+    "src.breath": 0.04
+  }
+}

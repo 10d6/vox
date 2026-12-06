@@ -1,0 +1,14 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Bass oo",
+  "params": {
+    "vowel.back": 0.908,
+    "vowel.close": 0.871,
+    "tract.length": 18.5,
+    "vib.depth": 30,
+    "vib.rate": 5.0,
+    "src.rd": 1.0
+  }
+}

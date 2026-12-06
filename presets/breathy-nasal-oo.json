@@ -1,0 +1,15 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Breathy nasal oo",
+  "params": {
+    "vowel.back": 0.908,
+    "vowel.close": 0.871,
+    "tract.length": 14.6,
+    "src.rd": 2.2,
+    "src.breath": 0.3,
+    "tract.nasal": 1.0,
+    "vib.depth": 15
+  }
+}

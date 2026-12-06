@@ -31,8 +31,8 @@ imports something.
 | synthkit (10d6/synthkit) | engine, page, plugins | none yet (owner's) | must be licensed before release | 2026-12-06 |
 | JUCE (via synthkit `plugin/`) | VST3/AU/standalone | AGPLv3 or JUCE licence | use the non-AGPL licence for a permissive release | 2026-12-06 |
 | `sk::wa` blocks (Chromium) | not used yet | BSD-3-Clause | keep notice if used | 2026-12-06 |
-| `tools/voice_proto/voice_dsp.h` (instrument-research) | DSP core (M1) | MIT (owner's) | keep MIT notice, or relicense as owner | 2026-12-06 |
-| `hillenbrand1995_*` area functions and targets | vowel shapes, formant test (M1) | CC0 (from published facts) | cite Hillenbrand et al. 1995 (courtesy) | 2026-12-06 |
+| `tools/voice_proto/voice_dsp.h` (instrument-research @ 0ef437f) | DSP core, in use as `src/dsp/voice_dsp.h` (M1) | MIT (owner's) | keep MIT notice, or relicense as owner | 2026-12-06 |
+| `hillenbrand1995_rigid_areas.csv`, `hillenbrand1995_targets.csv` (instrument-research @ 0ef437f) | vowel shapes and formant targets, in use as `src/dsp/vowels.h` (M1) | CC0 (from published facts) | cite Hillenbrand et al. 1995 (courtesy) | 2026-12-06 |
 | `story2008_*`, `story_hillenbrand1995_*` | MRI-seeded shapes (optional) | CC0 (facts) | cite Story 2008 (courtesy) | 2026-12-06 |
 | `lf_rd_source_table.csv` | Rd per dynamic (M2) | CC0 (model) | none | 2026-12-06 |
 | `vocalset_*` | vibrato, dynamics, transitions (M2) | CC BY 4.0 | credit "VocalSet (Wilkins et al., 2018)" | 2026-12-06 |

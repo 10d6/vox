@@ -8,3 +8,11 @@ add_subdirectory(synthkit)
 include(CTest)
 
 synthkit_add_synth(vox SOURCES src/Synth.cpp)
+
+# Formant regression test: the fitted vowels must still land on Hillenbrand's formants.
+# Native builds only (CI runs it in the native job).
+if(NOT CMAKE_CROSSCOMPILING AND NOT SYNTHKIT_PLUGIN)
+  add_executable(vox_formants tools/formant_check.cpp)
+  target_compile_features(vox_formants PRIVATE cxx_std_20)
+  add_test(NAME vox_formants COMMAND vox_formants)
+endif()
