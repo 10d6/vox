@@ -10,7 +10,8 @@ singer's size is the tract's length, both blended from tube shapes fitted to
 published vowel measurements. The research behind it is in
 [10d6/instrument-research](https://github.com/10d6/instrument-research)
 (`docs/voice/`). Plans: [`PLAN.md`](PLAN.md); parameters:
-[`docs/parameters.md`](docs/parameters.md) and [`docs/dynamics.md`](docs/dynamics.md);
+[`docs/parameters.md`](docs/parameters.md), [`docs/dynamics.md`](docs/dynamics.md) and
+[`docs/resonance.md`](docs/resonance.md);
 credits: [`NOTICE.md`](NOTICE.md); licensing: [`LICENSING.md`](LICENSING.md).
 
 ## Playing it
@@ -31,12 +32,15 @@ cmake -S . -B build && cmake --build build
 ./build/vox_render --check . --out renders     # every check; WAVs into renders/
 ./build/vox_formants --table                   # the vowels still match their targets
 ./build/vox_levels --check                     # the level table still matches the model
+./build/vox_tuning --check                     # the tuning table still matches the tract
 ```
 
 `src/dsp/vowels.h` is generated: `python3 -I tools/make_vowels.py
 <instrument-research checkout> src/dsp/vowels.h` (needs numpy and scipy).
 `src/dsp/levels.h` is generated too: `./build/vox_levels --write src/dsp/levels.h`
-(about 20 s), whenever the voice model's sound path changes.
+(about 20 s), whenever the voice model's sound path changes; so is
+`src/dsp/tuning.h` (`./build/vox_tuning --write src/dsp/tuning.h`), whenever the
+tract or `src/dsp/shaping.h` changes.
 
 The browser page and the plugins are built the same way as in synthkit: see
 [`synthkit/API.md`](synthkit/API.md) §11–12.

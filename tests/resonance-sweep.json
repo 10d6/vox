@@ -1,0 +1,49 @@
+{
+ "patch": {
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Resonance sweep",
+  "params": {
+   "lfo1.rate": 0.3,
+   "voice.bright": 0,
+   "voice.twang": 0.5,
+   "voice.ring": 0.5,
+   "tract.length": 17.1
+  },
+  "mod": [
+   {
+    "src": "lfo1",
+    "dst": "voice.bright",
+    "amt": 1
+   },
+   {
+    "src": "lfo1",
+    "dst": "voice.twang",
+    "amt": 0.5
+   },
+   {
+    "src": "lfo1",
+    "dst": "voice.ring",
+    "amt": -0.5
+   }
+  ]
+ },
+ "length": 6,
+ "events": [
+  {
+   "t": 0,
+   "on": 50,
+   "vel": 110
+  },
+  {
+   "t": 5.4,
+   "off": 50
+  }
+ ],
+ "expect": {
+  "soundBy": 0.1,
+  "silentAfter": 5.9,
+  "peakBelow": -3
+ }
+}

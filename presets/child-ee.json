@@ -10,6 +10,8 @@
     "vib.depth": 8,
     "src.rd": 0.9,
     "src.breath": 0.1,
-    "vib.irregular": 0.5
+    "vib.irregular": 0.5,
+    "voice.ring": 0.0,
+    "voice.tuning": 0
   }
 }
