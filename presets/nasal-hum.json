@@ -2,19 +2,21 @@
   "synthkit": 1,
   "synth": "vox",
   "patchVersion": 1,
-  "name": "Breathy nasal oo",
+  "name": "Nasal hum",
   "params": {
+    "tract.length": 14.6,
     "vowel.back": 0.908,
     "vowel.close": 0.871,
-    "tract.length": 14.6,
-    "src.rd": 1.6,
-    "src.breath": 0.3,
+    "src.rd": 1.2,
+    "src.breath": 0.2,
     "tract.nasal": 1.0,
-    "vib.depth": 15,
     "voice.dynamics": -14,
-    "vib.onset": 0.5,
     "voice.ring": 0.0,
     "voice.bright": -0.3,
-    "voice.tuning": 0
+    "voice.tuning": 0,
+    "vib.depth": 15,
+    "vib.onset": 0.5,
+    "onset.type": -0.3,
+    "out.gain": 14
   }
 }

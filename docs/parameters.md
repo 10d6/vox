@@ -41,6 +41,19 @@ Details and sources: [`resonance.md`](resonance.md).
 | `voice.tuning` | Resonance tuning | Off, Classical, Belt | Classical | Classical: R1 just above f0 once f0 nears it. Belt: R1 on 2 f0 (300–750 Hz). |
 | `voice.tuneAmt` | Tuning strength | 0–1 | 0.8 | How far R1 moves toward the rule's target (in log frequency). Modulatable. |
 
+## Articulation and output (M2c)
+
+Details and sources: [`transitions.md`](transitions.md).
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `onset.type` | Onset | −1–1 | 0 | Aspirate (−1) … balanced (0) … hard (+1), for notes from silence. |
+| `onset.velocity` | Velocity → hard onset | 0–1 | 0.5 | Adds 1.2 × this × (velocity − 0.6) to the onset. |
+| `legato.time` | Transition time | 30–300 ms | 96 | 10–90 % time of a legato pitch change (VocalSet median). |
+| `legato.overshoot` | Overshoot | 0–50 ct | 15 | Peak swing past the new note. |
+| `legato.prep` | Preparation | 0–30 ct | 9 | Dip the other way before the glide (which waits 40 ms for it). |
+| `out.gain` | Output | −24–24 dB | 0 | Level after the voice. |
+
 ## Physical layer (M1)
 
 | ID | Name | Range | Default | Notes |
@@ -58,7 +71,7 @@ Details and sources: [`resonance.md`](resonance.md).
 | `vib.onset` | Vibrato onset | 0–1.5 s | 0.2 | Time to full depth at each new (non-legato) note. |
 | `vib.irregular` | Irregularity | 0–1 | 0.3 | Random wander of rate (±8 %) and depth (±25 %). Modulatable. |
 
-Kit defaults changed: `env1.attack` 0.03 s, `env1.decay` 0.3 s,
+Kit defaults changed: `env1.attack` 0.003 s (the onset shapes the start), `env1.decay` 0.3 s,
 `env1.sustain` 1, `env1.release` 0.18 s, `env1.velocity` 0 (velocity acts
 through dynamics).
 

@@ -45,7 +45,7 @@ go to the owner at each milestone.
   §8.3); loudness varies with pitch and vowel until M2's dynamics.
 
 ### M2: An expressive solo singer
-Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](docs/dynamics.md)); **M2b** brightness, ring, twang, resonance tuning (PR #4, [`docs/resonance.md`](docs/resonance.md)); **M2c** legato, onsets, presets.
+Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](docs/dynamics.md)); **M2b** brightness, ring, twang, resonance tuning (PR #4, [`docs/resonance.md`](docs/resonance.md)); **M2c** legato, onsets, presets (PR #5, [`docs/transitions.md`](docs/transitions.md)).
 
 - Intent controls (research `singer_technique_and_control.md` §2): dynamics,
   vowel, brightness, breathiness, register, twang, vibrato, support; grit as a
@@ -61,6 +61,14 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   → dynamics; aftertouch → vibrato depth.
 - First-wave presets: opera soprano, baritone, MT belt, MT legit, pop
   intimate, choir voice, child (unvalidated).
+
+### Open after M2
+- **Ring is weak as a peak.** Ring gathers 2.5–3.5 kHz energy (+3–8 dB in that band) but
+  barely raises the singer's-formant *peak* (SPR, the measure VocalSet uses): at most ~+3 dB
+  even after a search over ring geometries, which also moved F1/F2 ~20 %. The opera presets'
+  SPR is −18 to −24 dB on /ɑ/ against VocalSet's classical median −13.7. Options: (a) piriform
+  side branches and an explicit epilarynx resonator (research KB §3.2, a model change); (b) a
+  resonant emphasis near 2.8–3.2 kHz scaled by ring (an approximation). Owner's call.
 
 ### M3: Words (or M4 first; decided after M2)
 - v1 phonemes: 12 vowels, 5 diphthongs as tract trajectories, /m n ŋ l w j/.

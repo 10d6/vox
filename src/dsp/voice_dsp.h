@@ -4,8 +4,8 @@
 //
 // From 10d6/instrument-research tools/voice_proto/voice_dsp.h @ 0ef437f (MIT licence, see
 // LICENSING.md). Changes in Vox: a precomputed LF shape table (LFShapeTable), the tract's length
-// set apart from its target shape (Tract::configure / setTarget), and vibrato onset and
-// irregularity (VoiceParams::vibOnset, vibIrregular).
+// set apart from its target shape (Tract::configure / setTarget), vibrato onset, irregularity
+// and legato ducking, and a voicing level for onsets (VoiceParams::voicing).
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -359,6 +359,8 @@ struct VoiceParams {
   float velum = 0.f;          // cm^2
   float losses = 0.0004f;     // per section per sample
   float gain = 1.f;
+  float voicing = 1.f;        // 0..1: level of the voiced pulse alone (breath noise is separate);
+                              // ramped across each render call, for onsets
 };
 
 class Singer {
@@ -369,10 +371,14 @@ class Singer {
     rng_.s = seed * 40503u + 7u;
     vibPhase_ = rng_.uni() * kPi; flutPhase_[0] = rng_.uni() * 6.f; flutPhase_[1] = rng_.uni() * 6.f; flutPhase_[2] = rng_.uni() * 6.f;
     dc_ = 0.f; dcIn_ = 0.f; noiseHp_ = 0.f;
-    vibAge_ = 0.f; wanderRate_ = rng_.gauss(); wanderDepth_ = rng_.gauss();
+    vibAge_ = 0.f; wanderRate_ = rng_.gauss(); wanderDepth_ = rng_.gauss(); duckAge_ = 1e3f;
+    voicingNow_ = 0.f; voicingStep_ = 0.f;
   }
   // A note starts (not a legato change): vibrato depth ramps up again from here.
-  void noteOn() { vibAge_ = 0.f; }
+  void noteOn() { vibAge_ = 0.f; duckAge_ = 1e3f; }
+  // A legato note change: the vibrato dips to 35 % depth over 40 ms and recovers over ~250 ms, so
+  // the transition isn't blurred by it (research control §3.1).
+  void legatoChange() { duckAge_ = 0.f; }
   Tract& tract() { return tract_; }
   LFSource& source() { return src_; }
   void set(const VoiceParams& p) {
@@ -383,6 +389,7 @@ class Singer {
   // Render `n` samples at the output rate, adding into out.
   void render(float* out, int n) {
     const float dtOut = 1.f / fsOut_;
+    voicingStep_ = n > 0 ? (std::clamp(p_.voicing, 0.f, 1.f) - voicingNow_) / float(2 * n) : 0.f;
     for (int k = 0; k < n; ++k) {
       // pitch modulation at a control rate of fs/16 (3 kHz at 48 kHz): plenty for vibrato
       if (--modCount_ <= 0) {
@@ -400,6 +407,13 @@ class Singer {
           const float x = vibAge_ / p_.vibOnset;
           depth *= x * x * (3.f - 2.f * x);
         }
+        duckAge_ += dt;
+        if (duckAge_ < 1.5f) {
+          float bump;
+          if (duckAge_ < 0.04f) { const float x = duckAge_ / 0.04f; bump = x * x * (3.f - 2.f * x); }
+          else bump = std::exp(-(duckAge_ - 0.04f) / 0.12f);
+          depth *= 1.f - 0.65f * bump;
+        }
         vibPhase_ += 2 * kPi * rate * dt; if (vibPhase_ > 2 * kPi) vibPhase_ -= 2 * kPi;
         for (int j = 0; j < 3; ++j) { flutPhase_[j] += 2 * kPi * kFlut[j] * dt; if (flutPhase_[j] > 2 * kPi) flutPhase_[j] -= 2 * kPi; }
         const float flut = p_.flutterCents / 3.f * (std::sin(flutPhase_[0]) + std::sin(flutPhase_[1]) + std::sin(flutPhase_[2]));
@@ -408,7 +422,8 @@ class Singer {
       }
       float y[2];
       for (int s = 0; s < 2; ++s) {
-        const float g = src_.next();
+        voicingNow_ += voicingStep_;
+        const float g = src_.next() * voicingNow_;
         // aspiration: high-passed noise, stronger while the glottis is open
         const float w = rng_.uni();
         noiseHp_ += 0.25f * (w - noiseHp_);
@@ -429,7 +444,8 @@ class Singer {
   LFSource src_; Tract tract_; Decimator2 dec_; Rng rng_;
   VoiceParams p_;
   float vibPhase_ = 0.f, flutPhase_[3] = {0, 0, 0}, dc_ = 0.f, dcIn_ = 0.f, noiseHp_ = 0.f;
-  float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f;
+  float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f, duckAge_ = 1e3f;
+  float voicingNow_ = 1.f, voicingStep_ = 0.f;
 };
 
 }  // namespace vox

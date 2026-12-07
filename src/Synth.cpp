@@ -40,6 +40,37 @@ constexpr float kRingPerDb = 0.02f, kRingCentreDb = -8.f;
 // (50 ms) and, past 3 dB above what the table expects for the plain vowel, keeps 40 % of the
 // excess [T].
 constexpr float kGuardFreeDb = 3.f, kGuardKeep = 0.4f, kGuardTime = 0.05f;
+
+// Legato transitions (docs/transitions.md; research control §3.1, VocalSet): a second-order glide
+// with damping 0.73, plus a preparation dip and an overshoot bump in cents.
+constexpr float kLegatoDamping = 0.73f;
+constexpr float kRiseTimeOmega = 2.25f;     // 10-90 % rise time x natural frequency (rad/s) at this damping
+constexpr float kLinearOvershoot = 0.035f;  // what the glide alone overshoots, as a share of the interval
+constexpr float kPrepTime = 0.04f;          // s: with a preparation, the glide waits this long while the
+                                            // pitch dips the other way (the research's dip "before the
+                                            // change", as near as a keyboard can come) [T]
+constexpr float kOvershootAfter90 = 0.08f;  // s: overshoot peaks this long after the glide reaches 90 %
+constexpr float kOvershootDecay = 0.1f;     // s: and then decays (gone ~150 ms after its peak) [T]
+
+// Onsets (docs/transitions.md): hard (> 0) ... balanced (0) ... aspirate (< 0) [T].
+constexpr float kBalancedAttack = 0.025f, kHardAttack = 0.004f;  // voicing rise, s
+constexpr float kHardRd = 0.35f, kHardRdTime = 0.06f;            // pressed start, decaying
+constexpr float kAspDelay = 0.09f, kAspAttackExtra = 0.04f;      // breath leads the voice by up to 90 ms
+                                                                 // (the breath noise of the open glottis,
+                                                                 // ~7 dB under the note, nothing added)
+constexpr float kAspRd = 0.8f, kAspRdTime = 0.15f;               // breathy start, decaying
+
+inline float smoothstep01(float x) { x = std::clamp(x, 0.f, 1.f); return x * x * (3.f - 2.f * x); }
+// 0 at t = 0, 1 at `peak` (sine-squared rise), then an exponential decay
+inline float bumpShape(float t, float peak, float decay) {
+  if (t <= 0.f) return 0.f;
+  if (t < peak) { const float s = std::sin(1.57079633f * t / peak); return s * s; }
+  return std::exp(-(t - peak) / decay);
+}
+// a raised-cosine dip over [0, len]
+inline float dipShape(float t, float len) {
+  return (t <= 0.f || t >= len) ? 0.f : 0.5f - 0.5f * std::cos(6.28318531f * t / len);
+}
 }  // namespace
 
 struct Vox;
@@ -64,6 +95,12 @@ struct VoxVoice : Voice {
   float gainDb = 0.f;
   bool gainValid = false;
   float rawPower = 0.f;       // raw (pre-gain) output power, followed over kGuardTime
+  // onset: time since the note started from silence, and its hardness (-1 aspirate ... 1 hard)
+  float onsetAge = 1e3f, hardness = 0.f;
+  // legato: pitch offset from the new note (cents) and its velocity, the last note's pitch,
+  // time since the change, its direction and the overshoot to add
+  float offset = 0.f, offsetVel = 0.f, lastCents = 0.f, changeAge = 1e3f, changeDir = 0.f, bumpCents = 0.f;
+  bool pendingChange = false, haveLast = false;
   vox::VowelWeights vw;
   vox::GroupWeights gw;
   float areas[vox::kVowelSections] = {};
@@ -73,6 +110,7 @@ struct VoxVoice : Voice {
 struct Vox : Synth {
   // Intent layer (M2): what a singer thinks in.
   Param dynamics, velDyn, pitchLevel, reg, support, bright, ring, twang, tuning, tuneAmt;
+  Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
   Param length, back, close, glide, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
   vox::LFShapeTable lfTable;
@@ -89,6 +127,12 @@ struct Vox : Synth {
     twang = b.add("voice.twang").name("Twang").range(0, 1).def(0).modulatable().group("Resonance");
     tuning = b.add("voice.tuning").name("Resonance tuning").choices({"Off", "Classical", "Belt"}).def(1).group("Resonance");
     tuneAmt = b.add("voice.tuneAmt").name("Tuning strength").range(0, 1).def(0.8).modulatable().group("Resonance");
+    onsetType = b.add("onset.type").name("Onset").range(-1, 1).def(0).group("Articulation");
+    onsetVel = b.add("onset.velocity").name("Velocity → hard onset").range(0, 1).def(0.5).group("Articulation");
+    legTime = b.add("legato.time").name("Transition time").range(30, 300).log().def(96).unit("ms").group("Articulation");
+    legOvershoot = b.add("legato.overshoot").name("Overshoot").range(0, 50).def(15).unit("ct").group("Articulation");
+    outGain = b.add("out.gain").name("Output").range(-24, 24).def(0).unit("dB").group("Output");
+    legPrep = b.add("legato.prep").name("Preparation").range(0, 30).def(9).unit("ct").group("Articulation");
 
     length = b.add("tract.length").name("Tract length").range(12.5, 19.5).def(14.6).unit("cm").group("Singer");
     back = b.add("vowel.back").name("Front–back").range(0, 1).def(0.612).modulatable().group("Vowel");
@@ -103,7 +147,7 @@ struct Vox : Synth {
     vibIrregular = b.add("vib.irregular").name("Irregularity").range(0, 1).def(0.3).modulatable().group("Vibrato");
     nasal = b.add("tract.nasal").name("Nasal").range(0, 2).def(0).unit("cm²").modulatable().group("Tract");
 
-    b.kitDefault("env1.attack", 0.03);
+    b.kitDefault("env1.attack", 0.003);  // the onset (onset.type) shapes the attack instead
     b.kitDefault("env1.decay", 0.3);
     b.kitDefault("env1.sustain", 1.0);
     b.kitDefault("env1.release", 0.18);
@@ -125,9 +169,16 @@ void VoxVoice::prepare(const PrepareInfo& info) {
 
 void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   velocity = n.vel;
-  if (!s.sounding) {  // from silence: a new singer (its own vibrato phase, jitter stream)
+  if (!s.sounding) {  // from silence: a new singer (its own vibrato phase, jitter stream), an onset
     singer.prepare(sr, rng().next());
     fresh = true;
+    onsetAge = 0.f;
+    offset = offsetVel = 0.f;
+    changeAge = 1e3f;
+    haveLast = false;
+  } else {
+    pendingChange = true;  // sounding already (legato, a retrigger or a steal): a pitch transition
+    singer.legatoChange();
   }
   if (!s.legato) singer.noteOn();
   chooseRegister = !s.legato;  // a legato note keeps the register unless it goes well past the break
@@ -147,7 +198,58 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     fresh = false;
   }
   tract.setGlide(ctx.get(synth.glide));
-  const float f0 = static_cast<float>(ctx.pitchHz());
+  const float f0 = static_cast<float>(ctx.pitchHz());  // the note's pitch: tract, tuning and level use it
+  const float dt = float(out.frames) / sr;
+
+  // Legato transition: the sung pitch approaches the new note from the old one as a damped
+  // second-order system (an offset from the note, so pitch bend still acts at once), with a
+  // preparation dip and an overshoot bump on top.
+  const float cents = 1200.f * std::log2(f0 / 440.f);
+  if (pendingChange && haveLast) {
+    const float step = cents - lastCents;
+    if (std::fabs(step) > 1.f) {
+      offset -= step;
+      changeDir = step > 0.f ? 1.f : -1.f;
+      changeAge = 0.f;
+      bumpCents = std::max(0.f, ctx.get(synth.legOvershoot) - kLinearOvershoot * std::fabs(step));
+    }
+  }
+  pendingChange = false;
+  lastCents = cents;
+  haveLast = true;
+  const float w = kRiseTimeOmega / (0.001f * ctx.get(synth.legTime));
+  const float prep = ctx.get(synth.legPrep);
+  const float wait = prep > 0.5f ? kPrepTime : 0.f;
+  changeAge += dt;
+  if (changeAge > wait) {  // the glide itself (after the preparation)
+    offsetVel += (-2.f * kLegatoDamping * w * offsetVel - w * w * offset) * dt;
+    offset += offsetVel * dt;
+  }
+  float gesture = 0.f;
+  if (changeAge < 1.5f) {
+    const float t90 = 3.4f / w;  // 10-90 % of the glide ends about here
+    gesture = -changeDir * prep * dipShape(changeAge, 2.f * wait) +
+              changeDir * bumpCents * bumpShape(changeAge - wait, t90 + kOvershootAfter90, kOvershootDecay);
+  }
+  const float sungF0 = f0 * std::exp2((offset + gesture) / 1200.f);
+
+  // Onset (notes from silence): voicing delay and rise, and a pressed or breathy start.
+  onsetAge += dt;
+  if (onsetAge <= dt) {
+    hardness = std::clamp(ctx.get(synth.onsetType) + 1.2f * ctx.get(synth.onsetVel) * (velocity - 0.6f), -1.f, 1.f);
+  }
+  float voicing = 1.f, onsetRd = 0.f;
+  if (onsetAge < 1.f) {
+    if (hardness >= 0.f) {
+      voicing = smoothstep01(onsetAge / (kBalancedAttack + hardness * (kHardAttack - kBalancedAttack)));
+      onsetRd = -kHardRd * hardness * std::exp(-onsetAge / kHardRdTime);
+    } else {
+      const float a = -hardness, delay = kAspDelay * a;
+      voicing = smoothstep01((onsetAge - delay) / (kBalancedAttack + kAspAttackExtra * a));
+      onsetRd = kAspRd * a * std::exp(-std::max(0.f, onsetAge - delay) / kAspRdTime);
+    }
+  }
+
   const float b = ctx.get(synth.back), c = ctx.get(synth.close);
   if (std::fabs(b - back) > 1e-4f || std::fabs(c - close) > 1e-4f) {
     back = b; close = c;
@@ -196,10 +298,11 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   vox::VoiceParams p;
   const float ringEff = std::clamp(sh.ring + vox::shape::kBrightRing * std::max(0.f, sh.bright), 0.f, 1.f);
   p.rd = std::clamp(ctx.get(synth.rd) + kRdPerDb * below + kHeadRd * headMix - kRingRd * ringEff -
-                        kTwangRd * sh.twang - kBrightRd * sh.bright, 0.3f, 2.7f);
+                        kTwangRd * sh.twang - kBrightRd * sh.bright + onsetRd, 0.3f, 2.7f);
   p.breath = ctx.get(synth.breath) * (1.f + kBreathPerDb * below) * (1.f + kHeadBreath * headMix);
+  p.voicing = voicing;
   const float driftCents = (0.3f + 2.f * (1.f - sup)) * (dyn - kDriftCentreDb);
-  p.f0 = f0 * std::exp2(driftCents / 1200.f);
+  p.f0 = sungF0 * std::exp2(driftCents / 1200.f);
   const float r = ctx.get(synth.rough);
   p.jitter = 0.002f + 0.02f * r * r;
   p.shimmer = 0.01f + 0.08f * r * r;
@@ -217,9 +320,12 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   const float oct = std::clamp(std::log2(f0 / centre), -kRangeOctaves, kRangeOctaves);
   const float target = std::min(kMaxVoiceDb, kFullVoiceDb + dyn + ctx.get(synth.pitchLevel) * oct);
   // the guard: how far the voice's own raw level is above what the table expects
-  const float excessDb = rawPower > 0.f ? 10.f * std::log10(rawPower) - vox::rawLevelDb(f0, p.rd, vw, gw, 0.f) - kGuardFreeDb : 0.f;
+  // (the level is set for the Rd without the onset's offset, so a pressed start is louder and a
+  // breathy one quieter, as they would be)
+  const float rdLevel = std::clamp(p.rd - onsetRd, 0.3f, 2.7f);
+  const float excessDb = rawPower > 0.f ? 10.f * std::log10(rawPower) - vox::rawLevelDb(f0, rdLevel, vw, gw, 0.f) - kGuardFreeDb : 0.f;
   const float guardDb = (1.f - kGuardKeep) * std::max(0.f, excessDb);
-  const float wantDb = target - vox::rawLevelDb(f0, p.rd, vw, gw, kVowelKeep) - guardDb;
+  const float wantDb = target - vox::rawLevelDb(f0, rdLevel, vw, gw, kVowelKeep) - guardDb + ctx.get(synth.outGain);
   // smoothed (10 ms) on top of the per-block ramp: the estimate can move in steps
   const float newGainDb = gainValid ? gainDb + (1.f - std::exp(-float(out.frames) / (0.01f * sr))) * (wantDb - gainDb) : wantDb;
   const float g0 = std::exp2((gainValid ? gainDb : newGainDb) * (1.f / 6.0206f));

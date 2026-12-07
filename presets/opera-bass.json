@@ -1,0 +1,24 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Opera bass",
+  "params": {
+    "tract.length": 18.5,
+    "vowel.back": 1.0,
+    "vowel.close": 0.529,
+    "voice.dynamics": -6,
+    "src.rd": 0.75,
+    "src.breath": 0.03,
+    "voice.ring": 0.7,
+    "voice.bright": -0.1,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.3,
+    "vib.depth": 35,
+    "vib.rate": 4.9,
+    "vib.onset": 0.12,
+    "vib.irregular": 0.2,
+    "onset.type": 0.1,
+    "legato.time": 120
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Pop intimate",
+  "params": {
+    "tract.length": 15.0,
+    "vowel.back": 0.271,
+    "vowel.close": 0.318,
+    "voice.dynamics": -14,
+    "voice.pitchLevel": 4,
+    "src.rd": 0.9,
+    "src.breath": 0.15,
+    "voice.ring": 0.0,
+    "voice.bright": 0.0,
+    "voice.tuning": 0,
+    "vib.depth": 12,
+    "vib.rate": 5.4,
+    "vib.onset": 0.8,
+    "vib.irregular": 0.6,
+    "onset.type": -0.4,
+    "legato.time": 70,
+    "legato.overshoot": 8,
+    "legato.prep": 4,
+    "out.gain": 10
+  }
+}

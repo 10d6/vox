@@ -1,0 +1,25 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "MT legit",
+  "params": {
+    "tract.length": 14.8,
+    "vowel.back": 0.722,
+    "vowel.close": 0.248,
+    "voice.register": 2,
+    "voice.dynamics": -7,
+    "src.rd": 0.45,
+    "src.breath": 0.04,
+    "voice.ring": 0.3,
+    "voice.bright": 0.1,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.8,
+    "vib.depth": 35,
+    "vib.rate": 5.5,
+    "vib.onset": 0.2,
+    "vib.irregular": 0.3,
+    "onset.type": 0.0,
+    "legato.time": 95
+  }
+}
