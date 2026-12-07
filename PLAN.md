@@ -62,15 +62,15 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 - First-wave presets: opera soprano, baritone, MT belt, MT legit, pop
   intimate, choir voice, child (unvalidated).
 
-### Open after M2
-- **Ring is weak as a peak.** Ring gathers 2.5–3.5 kHz energy (+3–8 dB in that band) but
-  barely raises the singer's-formant *peak* (SPR, the measure VocalSet uses): at most ~+3 dB
-  even after a search over ring geometries, which also moved F1/F2 ~20 %. The opera presets'
-  SPR is −18 to −24 dB on /ɑ/ against VocalSet's classical median −13.7. Options: (a) piriform
-  side branches and an explicit epilarynx resonator (research KB §3.2, a model change); (b) a
-  resonant emphasis near 2.8–3.2 kHz scaled by ring (an approximation). Owner's call.
+### Ring fix (after M2) — PR #6
+- The glottal end now reflects 0.97 while the folds are closed and less while they open (it was
+  a constant 0.75), which lets the epilarynx ring; ring's source side doubled; opera presets
+  sing with more support. Soprano and belt now meet VocalSet's singing power ratios; baritone
+  and bass within 3–5 dB. Details: [`docs/ring.md`](docs/ring.md).
+- Still open: back rounded vowels have little singer's formant; piriform side branches (they
+  barely help ring and would need the vowel shapes refitted); fuller source–tract interaction.
 
-### M3: Words (or M4 first; decided after M2)
+### M3: Words (chosen next after M2)
 - v1 phonemes: 12 vowels, 5 diphthongs as tract trajectories, /m n ŋ l w j/.
 - A lyric track in custom state (ARPAbet syllables, advanced by note-ons).
   Entry through the standard page's means (messages or a minimal panel)

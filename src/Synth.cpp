@@ -31,7 +31,7 @@ constexpr float kHeadBreath = 0.5f;       // ... and 50 % more aspiration [T]
 constexpr float kRegisterHysteresis = 1.5f;  // semitones past the break before a legato flip
 // Source side of the tract controls (docs/resonance.md) [T]: ring and twang go with more
 // adduction (research KB §3.2, §5.4), brightness with less spectral tilt.
-constexpr float kRingRd = 0.15f, kTwangRd = 0.3f, kBrightRd = 0.15f;
+constexpr float kRingRd = 0.3f, kTwangRd = 0.3f, kBrightRd = 0.15f;
 // Ring follows dynamics a little (the singer's formant grows with breath pressure, research
 // control §2 rule 5): +0.02 per dB above mf, less below it [T].
 constexpr float kRingPerDb = 0.02f, kRingCentreDb = -8.f;
