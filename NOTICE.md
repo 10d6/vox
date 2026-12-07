@@ -15,8 +15,9 @@ ledger.
 
 - **LibriSpeech**: V. Panayotov, G. Chen, D. Povey, S. Khudanpur, "LibriSpeech: an ASR corpus
   based on public domain audio books," ICASSP 2015 (OpenSLR 12), licensed CC BY 4.0. The levels of
-  Vox's consonants relative to its vowels (`src/dsp/phoneme_levels.h`) are derived from
-  measurements of LibriSpeech made in 10d6/instrument-research
+  Vox's consonants relative to its vowels and the spectra of its fricatives
+  (`src/dsp/phoneme_levels.h`, `tools/librispeech_templates.h`) are derived from measurements of
+  LibriSpeech made in 10d6/instrument-research
   (`data/voice_measurements/librispeech_*`, CC BY 4.0). No LibriSpeech audio is included.
 
 ## Cited, no licence terms attached (published facts, CC0 data)

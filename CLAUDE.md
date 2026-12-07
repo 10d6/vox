@@ -39,12 +39,15 @@ from CI at milestones.
    sources.
 
 10. **Generated tables.** `src/dsp/vowels.h` (tools/make_vowels.py),
-    `src/dsp/levels.h` (`vox_levels --write`) and `src/dsp/tuning.h`
-    (`vox_tuning --write`) are generated. Any change to the sound path of
+    `src/dsp/levels.h` (`vox_levels --write`), `src/dsp/tuning.h`
+    (`vox_tuning --write`) and `src/dsp/phoneme_levels.h` (`vox_phonemes
+    --write`) are generated. Any change to the sound path of
     `src/dsp/voice_dsp.h` or the vowel data means re-running `vox_levels
     --write src/dsp/levels.h`; any change to the tract or to `src/dsp/shaping.h`
-    means re-running `vox_tuning --write src/dsp/tuning.h`. CI's `--check`
-    steps fail otherwise. (`shaping.h` includes `tuning.h`: if it's missing,
+    means re-running `vox_tuning --write src/dsp/tuning.h`; any change to the
+    singer, the tract or `src/dsp/phonemes.h` (even to how randomness is drawn)
+    means re-running `vox_phonemes --write src/dsp/phoneme_levels.h` (consonant
+    levels and fricative spectra). CI's `--check` steps fail otherwise. (`shaping.h` includes `tuning.h`: if it's missing,
     restore it from git before building the tool.)
 
 ## Fresh workspace

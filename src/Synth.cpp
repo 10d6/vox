@@ -114,6 +114,7 @@ struct VoxVoice : Voice {
   bool released = false, fading = false, finished = false;
   float amp = 0.f, heldAmp = 0.f, fadeAge = 0.f;
   float velumNow = 0.f, voicingNow = 1.f, noiseNow = 0.f, phGainDb = 0.f;
+  float fricNow = 0.f, fricRdNow = 0.f, fricCm = 1.f, fricEq[vox::fric::kBands] = {};
   vox::Singer singer;
   float sr = 48000.f;
   bool fresh = true;          // configure the tract at the next render (a note from silence)
@@ -306,6 +307,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     haveLast = false;
     amp = 0.f;
     velumNow = 0.f; voicingNow = 1.f; noiseNow = 0.f; phGainDb = 0.f;
+    fricNow = 0.f; fricRdNow = 0.f;
     prevSyl = vox::Syllable{};
     sylIndex = -1;
     loadSyllable(idx);
@@ -523,7 +525,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   }
 
   // The segment's voicing, noise, velum and level, smoothed
-  float wantVoicing = 1.f, wantNoise = 0.f, wantVelum = 0.f, wantGainDb = 0.f;
+  float wantVoicing = 1.f, wantNoise = 0.f, wantVelum = 0.f, wantGainDb = 0.f, wantFric = 0.f, wantFricRd = 0.f;
   if (consonant) {
     if (cur.role == kAspiration) {  // a voiceless stop's release: /h/ through the vowel
       const auto& hh = vox::ph::kPhones[vox::ph::lookup("HH", 2)];
@@ -531,13 +533,24 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     } else {
       wantVoicing = phone->voicing; wantNoise = phone->noise; wantVelum = phone->velum;
       wantGainDb = vox::ph::kLevelGainDb[cur.ph];
+      if (phone->fricCm >= 0.f) {  // frication: noise in front of the constriction (its EQ and place
+        wantFric = vox::ph::kFricMix[cur.ph];  // stay after it ends, so it can fade)
+        fricCm = phone->fricCm * length / vox::ph::kRefLength;
+        if (phone->voicing > 0.f) wantFricRd = vox::ph::kVoicedFricativeRd;
+      }
     }
   }
+  const float* eqWant = vox::ph::kFricEqDb[consonant && phone->fricCm >= 0.f ? cur.ph : 0];
   auto follow = [&](float& v, float want, float ms) { v += (1.f - std::exp(-dt / (0.001f * ms))) * (want - v); };
   follow(voicingNow, wantVoicing, 8.f);
   follow(noiseNow, wantNoise, 8.f);
   follow(velumNow, wantVelum, 20.f);
   follow(phGainDb, wantGainDb, 10.f);
+  follow(fricNow, wantFric, 8.f);
+  if (wantFric == 0.f && fricNow < 1e-4f) fricNow = 0.f;  // -80 dB: off (exactly, the same on every platform)
+  follow(fricRdNow, wantFricRd, 8.f);
+  if (wantFric > 0.f)
+    for (int k = 0; k < vox::fric::kBands; ++k) follow(fricEq[k], eqWant[k], 8.f);
 
   // Register: chest (M1) or head (M2), chosen per note in Auto, with hysteresis across legato.
   const int regMode = ctx.choice(synth.reg);
@@ -562,7 +575,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   vox::VoiceParams p;
   const float ringEff = std::clamp(sh.ring + vox::shape::kBrightRing * std::max(0.f, sh.bright), 0.f, 1.f);
   p.rd = std::clamp(ctx.get(synth.rd) + kRdPerDb * below + kHeadRd * headMix - kRingRd * ringEff -
-                        kTwangRd * sh.twang - kBrightRd * sh.bright + onsetRd, 0.3f, 2.7f);
+                        kTwangRd * sh.twang - kBrightRd * sh.bright + onsetRd + fricRdNow, 0.3f, 2.7f);
   p.breath = ctx.get(synth.breath) * (1.f + kBreathPerDb * below) * (1.f + kHeadBreath * headMix) + noiseNow;
   p.voicing = voicing * voicingNow;
   const float driftCents = (0.3f + 2.f * (1.f - sup)) * (dyn - kDriftCentreDb);
@@ -576,6 +589,9 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   p.vibIrregular = ctx.get(synth.vibIrregular);
   p.variation = ctx.get(synth.variation);
   p.velum = ctx.get(synth.nasal) + velumNow;
+  p.fric = fricNow;
+  p.fricCm = fricCm;
+  std::copy(fricEq, fricEq + vox::fric::kBands, p.fricEqDb);
   p.gain = 1.f;
   singer.set(p);
 
@@ -587,7 +603,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   // the guard: how far the voice's own raw level is above what the table expects
   // (the level is set for the Rd without the onset's offset, so a pressed start is louder and a
   // breathy one quieter, as they would be)
-  const float rdLevel = std::clamp(p.rd - onsetRd, 0.3f, 2.7f);
+  const float rdLevel = std::clamp(p.rd - onsetRd - fricRdNow, 0.3f, 2.7f);
   const float excessDb = rawPower > 0.f ? 10.f * std::log10(rawPower) - vox::rawLevelDb(f0, rdLevel, vw, gw, 0.f) - kGuardFreeDb : 0.f;
   const float guardDb = (1.f - kGuardKeep) * std::max(0.f, excessDb);
   const float wantDb = target - vox::rawLevelDb(f0, rdLevel, vw, gw, kVowelKeep) - guardDb + ctx.get(synth.outGain) + phGainDb;
