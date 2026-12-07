@@ -46,7 +46,7 @@ float rawLevelDb(float f0, float rd, int group, int vowel) {
   t.setTarget(a, kVowelSections);
   VoiceParams p;
   p.f0 = f0; p.rd = rd; p.breath = 0.f; p.vibCents = 0.f; p.jitter = 0.f; p.shimmer = 0.f;
-  p.flutterCents = 0.f; p.gain = 1.f;
+  p.variation = 0.f; p.gain = 1.f;
   s.set(p);
   static float buf[48000];
   const int settle = int(0.25f * kSr), n = int(0.4f * kSr);

@@ -110,7 +110,7 @@ struct VoxVoice : Voice {
 struct Vox : Synth {
   // Intent layer (M2): what a singer thinks in.
   Param dynamics, velDyn, pitchLevel, reg, support, bright, ring, twang, tuning, tuneAmt;
-  Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain;
+  Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
   Param length, back, close, glide, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
   vox::LFShapeTable lfTable;
@@ -140,6 +140,7 @@ struct Vox : Synth {
     glide = b.add("vowel.glide").name("Vowel glide").range(5, 300).log().def(40).unit("ms").group("Vowel");
     rd = b.add("src.rd").name("Pressed–breathy").range(0.3, 2.7).def(0.8).modulatable().cc(74).group("Source");
     breath = b.add("src.breath").name("Breath noise").range(0, 0.5).def(0.05).modulatable().group("Source");
+    variation = b.add("src.variation").name("Variation").range(0, 1).def(0.5).modulatable().group("Source");
     rough = b.add("src.rough").name("Roughness").range(0, 1).def(0.2).modulatable().group("Source");
     vibDepth = b.add("vib.depth").name("Vibrato depth").range(0, 150).def(40).unit("ct").modulatable().group("Vibrato");
     vibRate = b.add("vib.rate").name("Vibrato rate").range(3.5, 8).def(5.3).unit("Hz").modulatable().group("Vibrato");
@@ -310,6 +311,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   p.vibRate = ctx.get(synth.vibRate);
   p.vibOnset = ctx.get(synth.vibOnset);
   p.vibIrregular = ctx.get(synth.vibIrregular);
+  p.variation = ctx.get(synth.variation);
   p.velum = ctx.get(synth.nasal);
   p.gain = 1.f;
   singer.set(p);

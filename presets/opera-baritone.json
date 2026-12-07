@@ -21,6 +21,7 @@
     "onset.type": 0.1,
     "legato.time": 110,
     "legato.overshoot": 15,
-    "legato.prep": 9
+    "legato.prep": 9,
+    "src.variation": 0.3
   }
 }

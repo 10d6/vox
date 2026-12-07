@@ -19,6 +19,7 @@
     "vib.onset": 0.12,
     "vib.irregular": 0.2,
     "onset.type": 0.1,
-    "legato.time": 120
+    "legato.time": 120,
+    "src.variation": 0.3
   }
 }

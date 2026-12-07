@@ -17,6 +17,7 @@
     "vib.depth": 20,
     "vib.rate": 5.1,
     "vib.onset": 0.15,
-    "vib.irregular": 0.25
+    "vib.irregular": 0.25,
+    "src.variation": 0.35
   }
 }

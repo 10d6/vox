@@ -357,7 +357,23 @@ class Decimator2 {
 };
 
 // ---------------------------------------------------------------------------------------------
-// One singer: source + aspiration + tract, at 2x; vibrato and slow pitch flutter included.
+// One singer: source + aspiration + tract, at 2x; vibrato and slow random variation included.
+//
+// Aspiration (docs/voice-quality.md): turbulence noise at the glottis, band-limited like breath
+// (high-passed at 300 Hz, two-pole low-passed at 3.5 kHz; it was high-passed white noise at 4 kHz,
+// a hiss up to 48 kHz) and following the glottal opening (15 % while closed). It enters the tract
+// with the voiced source, so the vowel shapes it.
+//
+// Variation: unit-variance random processes (one-pole filtered Gaussian noise) replace the
+// prototype's three flutter sines: pitch wander from a slow (0.4 Hz) and a fast (4 Hz) process,
+// loudness and Rd from 1 Hz and 0.7 Hz ones.
+namespace noise {
+constexpr float kHighPassHz = 300.f, kLowPassHz = 3500.f, kClosedShare = 0.15f;
+constexpr float kLevel = 1.7f;  // so breathiness below 4 kHz matches the prototype's [T]
+constexpr float kSlowHz = 0.4f, kFastHz = 4.f, kAmpHz = 1.f, kRdHz = 0.7f;
+// at variation 1: pitch (cents RMS) from the slow and fast processes, loudness (dB RMS), Rd (RMS)
+constexpr float kSlowCents = 6.f, kFastCents = 9.f, kAmpDb = 1.f, kRdVar = 0.08f;
+}  // namespace noise
 // ---------------------------------------------------------------------------------------------
 struct VoiceParams {
   float f0 = 220.f;           // Hz, before vibrato
@@ -368,7 +384,8 @@ struct VoiceParams {
   float vibOnset = 0.f;       // s: depth rises (smoothstep) from 0 at the note's start to full
   float vibIrregular = 0.f;   // 0..1: slow random wander of rate (up to +-8 %) and depth (+-25 %)
   float jitter = 0.003f, shimmer = 0.02f;
-  float flutterCents = 6.f;   // slow random drift (Klatt-style sum of sines)
+  float variation = 0.5f;     // 0..1: slow random wander of pitch, loudness and voice quality
+                              // (docs/voice-quality.md); 0.5 ~ VocalSet's straight tones
   float velum = 0.f;          // cm^2
   float losses = 0.0004f;     // per section per sample
   float gain = 1.f;
@@ -382,8 +399,13 @@ class Singer {
     fsOut_ = outRate; fsIn_ = 2.f * outRate;
     src_.prepare(fsIn_); src_.setRng(seed * 2654435761u); tract_.prepare(fsIn_); tract_.snap();
     rng_.s = seed * 40503u + 7u;
-    vibPhase_ = rng_.uni() * kPi; flutPhase_[0] = rng_.uni() * 6.f; flutPhase_[1] = rng_.uni() * 6.f; flutPhase_[2] = rng_.uni() * 6.f;
-    dc_ = 0.f; dcIn_ = 0.f; noiseHp_ = 0.f;
+    vibPhase_ = rng_.uni() * kPi;
+    for (float& w : wander_) w = rng_.gauss();
+    dc_ = 0.f; dcIn_ = 0.f; noiseLow_ = noiseLp1_ = noiseLp2_ = 0.f;
+    const float fi = fsIn_;
+    kNoiseHp_ = 1.f - std::exp(-2 * kPi * noise::kHighPassHz / fi);
+    kNoiseLp_ = 1.f - std::exp(-2 * kPi * noise::kLowPassHz / fi);
+    ampWander_ = 1.f;
     vibAge_ = 0.f; wanderRate_ = rng_.gauss(); wanderDepth_ = rng_.gauss(); duckAge_ = 1e3f;
     voicingNow_ = 0.f; voicingStep_ = 0.f;
   }
@@ -430,9 +452,17 @@ class Singer {
           depth *= 1.f - 0.65f * bump;
         }
         vibPhase_ += 2 * kPi * rate * dt; if (vibPhase_ > 2 * kPi) vibPhase_ -= 2 * kPi;
-        for (int j = 0; j < 3; ++j) { flutPhase_[j] += 2 * kPi * kFlut[j] * dt; if (flutPhase_[j] > 2 * kPi) flutPhase_[j] -= 2 * kPi; }
-        const float flut = p_.flutterCents / 3.f * (std::sin(flutPhase_[0]) + std::sin(flutPhase_[1]) + std::sin(flutPhase_[2]));
-        const float cents = depth * std::sin(vibPhase_) + flut;
+        // variation: four slow unit-variance random processes (pitch slow and fast, loudness, Rd)
+        static constexpr float kHz[4] = {noise::kSlowHz, noise::kFastHz, noise::kAmpHz, noise::kRdHz};
+        for (int j = 0; j < 4; ++j) {
+          const float aj = 1.f - std::exp(-2 * kPi * kHz[j] * dt), sj = std::sqrt((2.f - aj) / aj);
+          wander_[j] += aj * (sj * rng_.gauss() - wander_[j]);
+        }
+        const float var = std::clamp(p_.variation, 0.f, 1.f);
+        const float drift = var * (noise::kSlowCents * wander_[0] + noise::kFastCents * wander_[1]);
+        ampWander_ = std::exp2(var * noise::kAmpDb * wander_[2] / 6.0206f);
+        src_.setRd(std::clamp(p_.rd + var * noise::kRdVar * wander_[3], 0.3f, 2.7f));
+        const float cents = depth * std::sin(vibPhase_) + drift;
         src_.setF0(p_.f0 * std::exp2(cents / 1200.f));
       }
       float y[2];
@@ -444,26 +474,29 @@ class Singer {
         const float closedR = kGlottisClosedR - kGlottisLeakR * glottalLeak_;
         const float opening = 1.f - voicingNow_ * (1.f - src_.opening());
         tract_.setGlottalReflection(closedR - (closedR - kGlottisOpenR) * opening);
-        // aspiration: high-passed noise, stronger while the glottis is open
-        const float w = rng_.uni();
-        noiseHp_ += 0.25f * (w - noiseHp_);
-        const float noise = (w - noiseHp_) * p_.breath * (0.3f + 0.7f * src_.openness()) * 4.f;
-        y[s] = tract_.step(0.02f * (g + noise));  // ~ -20 dBFS for an open vowel at mid pitch
+        // aspiration: breath-band noise, following the glottal opening
+        const float w = rng_.uni() + rng_.uni() - 1.f;
+        noiseLow_ += kNoiseHp_ * (w - noiseLow_);
+        noiseLp1_ += kNoiseLp_ * ((w - noiseLow_) - noiseLp1_);
+        noiseLp2_ += kNoiseLp_ * (noiseLp1_ - noiseLp2_);
+        const float gate = noise::kClosedShare + (1.f - noise::kClosedShare) * opening;
+        const float asp = noiseLp2_ * p_.breath * gate * noise::kLevel;
+        y[s] = tract_.step(0.02f * (g + asp));  // ~ -20 dBFS for an open vowel at mid pitch
       }
       float v = dec_.process(y[0], y[1]);
       // DC block
       const float o = v - dcIn_ + 0.995f * dc_; dcIn_ = v; dc_ = o;
-      out[k] += o * p_.gain;
+      out[k] += o * p_.gain * ampWander_;
     }
   }
  private:
-  static constexpr float kFlut[3] = {12.7f, 7.1f, 4.7f};
   static constexpr int kModEvery = 16;
   int modCount_ = 0;
   float fsOut_ = 48000.f, fsIn_ = 96000.f;
   LFSource src_; Tract tract_; Decimator2 dec_; Rng rng_;
   VoiceParams p_;
-  float vibPhase_ = 0.f, flutPhase_[3] = {0, 0, 0}, dc_ = 0.f, dcIn_ = 0.f, noiseHp_ = 0.f;
+  float vibPhase_ = 0.f, wander_[4] = {0, 0, 0, 0}, ampWander_ = 1.f, dc_ = 0.f, dcIn_ = 0.f;
+  float noiseLow_ = 0.f, noiseLp1_ = 0.f, noiseLp2_ = 0.f, kNoiseHp_ = 0.02f, kNoiseLp_ = 0.2f;
   float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f, duckAge_ = 1e3f;
   float voicingNow_ = 1.f, voicingStep_ = 0.f, glottalLeak_ = 0.f;
 };

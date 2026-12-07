@@ -70,6 +70,14 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 - Still open: back rounded vowels have little singer's formant; piriform side branches (they
   barely help ring and would need the vowel shapes refitted); fuller source–tract interaction.
 
+### Voice quality (after M2) — PR #7
+- From the owner's listening notes: breath noise was a hiss above 4 kHz (now breath-band and
+  pulsing with the voice), and the pitch flutter was three fixed sines (now slow random wander
+  of pitch, loudness and Rd, on `src.variation`). Details: [`docs/voice-quality.md`](docs/voice-quality.md).
+- The attack waits for M3's consonants. Still open from the model review: source–tract
+  interaction ("level 2"), to try as a separate experiment alongside M3 with before/after
+  renders; an A/B page against VocalSet clips when serious tweaking needs the owner's ear.
+
 ### M3: Words (chosen next after M2)
 - v1 phonemes: 12 vowels, 5 diphthongs as tract trajectories, /m n ŋ l w j/.
 - A lyric track in custom state (ARPAbet syllables, advanced by note-ons).
