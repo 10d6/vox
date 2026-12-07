@@ -79,13 +79,19 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   renders; an A/B page against VocalSet clips when serious tweaking needs the owner's ear.
 
 ### M3: Words (chosen next after M2)
-- v1 phonemes: 12 vowels, 5 diphthongs as tract trajectories, /m n ŋ l w j/.
-- A lyric track in custom state (ARPAbet syllables, advanced by note-ons).
-  Entry through the standard page's means (messages or a minimal panel)
-  until a custom page exists.
-- Consonants at note-on in live play; anticipation before the beat only where
-  lookahead exists (sequenced playback).
-- Check CMUdict's licence before bundling any dictionary.
+Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
+- **M3a — lyrics and the voiced phonemes** (this PR): the Lyrics panel (CMUdict, 2-clause BSD,
+  embedded; letter-to-sound fallback; maximal-onset syllables; `[phonemes]` and `_`), the lyric
+  in custom state, syllables per note (chords share one, melismas in "Detached notes" mode,
+  restart with the transport), onset/nucleus/coda timing with diphthong glides at release and
+  codas after it (the voice applies its own envelope), vowels, diphthongs, /m n ŋ l r w j h/,
+  consonant levels calibrated to LibriSpeech (`phoneme_levels.h`). Stops, fricatives and
+  affricates are placed and timed but are stand-ins.
+- **M3b — fricatives**: noise at the constriction, shaped by the LibriSpeech band templates;
+  /r/ refinement.
+- **M3c — plosives**: closure pressure and burst; anticipation (consonants before the beat) where
+  the notes are known in advance (sequenced playback).
+- Alongside: the source–tract interaction experiment, with before/after renders.
 
 ### M4: Choir
 - Per-singer variation (research `choir.md`): pitch scatter, formant smear,
@@ -97,7 +103,6 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 ### M5: Styles and more phonemes
 - Wave 2 gestures: scoops, falls, runs, blue notes, register flips.
 - Wave 3: aperiodic grit, period doubling (kargyraa), sygyt.
-- /h/ and fricatives, then plosives.
 - Self-oscillating folds stay an offline research track.
 
 ## Throughout

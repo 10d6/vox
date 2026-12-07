@@ -1,0 +1,135 @@
+// phonemes.h — the sounds Vox sings, as targets for the tract (docs/lyrics.md).
+//
+// Phonemes are ARPAbet (CMUdict's symbols, stress digits dropped, except that unstressed AH0 is a
+// schwa). Each is a point on the vowel map (two for a diphthong), or a consonant gesture laid on
+// the neighbouring vowel's shape: a constriction at a place, the lips, the velum, voicing, noise.
+//
+// v1 (research phonemes.md §1): the vowels and diphthongs, /m n ŋ/, /l/, /w j/, plus /r/ (a glide
+// toward /ɝ/ with rounded lips: F3 at ~0.7 of the vowels', research §8a) and /h/ (aspiration
+// through the vowel's shape). Stops, fricatives and affricates are rough stand-ins here
+// ("standIn"): a closure or narrowing at the right place with breath noise from the glottis. M3b
+// (fricatives) and M3c (stops) replace them.
+#pragma once
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+
+#include "vowels.h"
+
+namespace vox::ph {
+
+enum class Kind : uint8_t { Vowel, Diphthong, Nasal, Liquid, Glide, Aspirate, Stop, Fricative, Affricate };
+
+// Where a consonant narrows the tract, as distances from the lips (cm, for a 17.1 cm tract;
+// scaled with the tract length). Research phonemes.md §3-5 [T for the exact spans].
+struct Place { float from, to; };
+constexpr Place kNone{0.f, 0.f}, kLips{0.f, 1.0f}, kLabioDental{0.f, 0.6f}, kDental{1.0f, 1.6f},
+    kAlveolar{1.6f, 2.6f}, kPostAlveolar{2.4f, 3.6f}, kPalatal{3.0f, 5.0f}, kVelar{6.0f, 8.0f};
+constexpr float kRefLength = 17.1f;
+constexpr float kClosed = 0.02f;  // cm^2: a closure (the waveguide keeps a sliver open)
+
+struct Phone {
+  const char* arpa;
+  Kind kind;
+  float back = -1.f, close = -1.f;    // vowel map point (vowels, glides /w j r/); -1: the nucleus's
+  float back2 = -1.f, close2 = -1.f;  // a diphthong's second element
+  Place place = kNone;
+  float area = 0.f;        // cm^2 at the place (absolute)
+  float lips = 1.f;        // lip area multiplier (last 1 cm)
+  float velum = 0.f;       // cm^2
+  float voicing = 1.f;     // 0..1
+  float noise = 0.f;       // extra breath noise (same units as src.breath)
+  float ms = 0.f;          // base duration of a consonant (sung, before the consonant-length control)
+  bool standIn = false;    // a rough stand-in until M3b/M3c
+};
+
+// vowel map points (vowels.h order: iy ih ei eh ae ah aw oa oo uw uh er)
+constexpr float P(int v, bool b) { return b ? kVowelInfo[v].back : kVowelInfo[v].close; }
+#define VX(v) P(v, true), P(v, false)
+
+inline constexpr Phone kPhones[] = {
+    // vowels
+    {"AA", Kind::Vowel, VX(5)},
+    {"AE", Kind::Vowel, VX(4)},
+    {"AH", Kind::Vowel, VX(10)},
+    {"AX", Kind::Vowel, 0.6f, 0.5f},  // schwa (CMUdict's AH0)
+    {"AO", Kind::Vowel, VX(6)},
+    {"EH", Kind::Vowel, VX(3)},
+    {"ER", Kind::Vowel, VX(11)},
+    {"IH", Kind::Vowel, VX(1)},
+    {"IY", Kind::Vowel, VX(0)},
+    {"UH", Kind::Vowel, VX(8)},
+    {"UW", Kind::Vowel, VX(9)},
+    // diphthongs: hold the first element, glide to the second at the note's end (research §2)
+    {"AW", Kind::Diphthong, VX(5), VX(8)},
+    {"AY", Kind::Diphthong, VX(5), VX(1)},
+    {"EY", Kind::Diphthong, VX(2), VX(1)},
+    {"OW", Kind::Diphthong, VX(7), VX(8)},
+    {"OY", Kind::Diphthong, VX(6), VX(1)},
+    // nasals: oral closure, velum open (research §3.1; KB §3.4's hum used 1.2 cm^2)
+    {"M", Kind::Nasal, -1, -1, -1, -1, kLips, kClosed, 1.f, 1.2f, 1.f, 0.f, 70.f},
+    {"N", Kind::Nasal, -1, -1, -1, -1, kAlveolar, kClosed, 1.f, 1.2f, 1.f, 0.f, 60.f},
+    {"NG", Kind::Nasal, -1, -1, -1, -1, kVelar, kClosed, 1.f, 1.2f, 1.f, 0.f, 80.f},
+    // liquids and glides (research §3.2-3.3, §8a)
+    {"L", Kind::Liquid, -1, -1, -1, -1, kAlveolar, 0.2f, 1.f, 0.f, 1.f, 0.f, 60.f},
+    {"R", Kind::Liquid, VX(11), -1, -1, kNone, 0.f, 0.6f, 0.f, 1.f, 0.f, 60.f},
+    {"W", Kind::Glide, VX(9), -1, -1, kNone, 0.f, 0.45f, 0.f, 1.f, 0.f, 50.f},
+    {"Y", Kind::Glide, VX(0), -1, -1, kPalatal, 0.3f, 1.f, 0.f, 1.f, 0.f, 50.f},
+    // /h/: aspiration through the vowel's shape (research §4)
+    {"HH", Kind::Aspirate, -1, -1, -1, -1, kNone, 0.f, 1.f, 0.f, 0.f, 0.35f, 60.f},
+    // stand-ins until M3c: closure (voiced: murmur; voiceless: silence, then aspiration)
+    {"B", Kind::Stop, -1, -1, -1, -1, kLips, kClosed, 1.f, 0.f, 0.6f, 0.f, 50.f, true},
+    {"D", Kind::Stop, -1, -1, -1, -1, kAlveolar, kClosed, 1.f, 0.f, 0.6f, 0.f, 45.f, true},
+    {"G", Kind::Stop, -1, -1, -1, -1, kVelar, kClosed, 1.f, 0.f, 0.6f, 0.f, 50.f, true},
+    {"P", Kind::Stop, -1, -1, -1, -1, kLips, kClosed, 1.f, 0.f, 0.f, 0.35f, 55.f, true},
+    {"T", Kind::Stop, -1, -1, -1, -1, kAlveolar, kClosed, 1.f, 0.f, 0.f, 0.35f, 50.f, true},
+    {"K", Kind::Stop, -1, -1, -1, -1, kVelar, kClosed, 1.f, 0.f, 0.f, 0.35f, 55.f, true},
+    // stand-ins until M3b: a narrowing at the place, breath noise from the glottis
+    {"F", Kind::Fricative, -1, -1, -1, -1, kLabioDental, 0.15f, 1.f, 0.f, 0.f, 0.3f, 90.f, true},
+    {"V", Kind::Fricative, -1, -1, -1, -1, kLabioDental, 0.15f, 1.f, 0.f, 0.8f, 0.15f, 60.f, true},
+    {"TH", Kind::Fricative, -1, -1, -1, -1, kDental, 0.15f, 1.f, 0.f, 0.f, 0.3f, 80.f, true},
+    {"DH", Kind::Fricative, -1, -1, -1, -1, kDental, 0.15f, 1.f, 0.f, 0.8f, 0.15f, 50.f, true},
+    {"S", Kind::Fricative, -1, -1, -1, -1, kAlveolar, 0.1f, 1.f, 0.f, 0.f, 0.45f, 100.f, true},
+    {"Z", Kind::Fricative, -1, -1, -1, -1, kAlveolar, 0.1f, 1.f, 0.f, 0.8f, 0.35f, 80.f, true},
+    {"SH", Kind::Fricative, -1, -1, -1, -1, kPostAlveolar, 0.2f, 0.7f, 0.f, 0.f, 0.45f, 110.f, true},
+    {"ZH", Kind::Fricative, -1, -1, -1, -1, kPostAlveolar, 0.2f, 0.7f, 0.f, 0.8f, 0.35f, 80.f, true},
+    {"CH", Kind::Affricate, -1, -1, -1, -1, kPostAlveolar, kClosed, 0.7f, 0.f, 0.f, 0.45f, 85.f, true},
+    {"JH", Kind::Affricate, -1, -1, -1, -1, kPostAlveolar, kClosed, 0.7f, 0.f, 0.8f, 0.35f, 70.f, true},
+};
+#undef VX
+constexpr int kCount = int(sizeof(kPhones) / sizeof(kPhones[0]));
+constexpr uint8_t kNoPhone = 255;
+
+inline bool isVowel(uint8_t id) {
+  return id < kCount && (kPhones[id].kind == Kind::Vowel || kPhones[id].kind == Kind::Diphthong);
+}
+
+// ARPAbet symbol (stress digits allowed: "AH0" is the schwa) to an id, or kNoPhone.
+inline uint8_t lookup(const char* sym, size_t len) {
+  char s[4] = {0, 0, 0, 0};
+  size_t n = 0;
+  bool unstressed = false;
+  for (size_t i = 0; i < len && n < 3; ++i) {
+    const char c = sym[i];
+    if (c >= '0' && c <= '9') { unstressed = c == '0'; continue; }
+    s[n++] = (c >= 'a' && c <= 'z') ? char(c - 32) : c;
+  }
+  if (unstressed && std::strcmp(s, "AH") == 0) std::strcpy(s, "AX");
+  for (int i = 0; i < kCount; ++i)
+    if (std::strcmp(kPhones[i].arpa, s) == 0) return uint8_t(i);
+  return kNoPhone;
+}
+
+// Lays a consonant's gesture onto vowel areas (kVowelSections samples, glottis to lips).
+inline void applyGesture(const Phone& p, float* areas, float lengthCm) {
+  const float scale = lengthCm / kRefLength;
+  for (int i = 0; i < kVowelSections; ++i) {
+    const float fromLips = lengthCm * (1.f - float(i) / float(kVowelSections - 1));
+    if (p.place.to > 0.f && fromLips >= p.place.from * scale && fromLips <= p.place.to * scale)
+      areas[i] = std::min(areas[i], p.area);
+    if (fromLips < 1.0f * scale) areas[i] *= p.lips;
+    areas[i] = std::max(areas[i], kClosed);
+  }
+}
+
+}  // namespace vox::ph

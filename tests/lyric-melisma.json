@@ -1,0 +1,91 @@
+{
+ "patch": {
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "m",
+  "params": {
+   "lyric.on": 1,
+   "voiceMode": 2,
+   "lyric.advance": 1,
+   "vib.depth": 0
+  },
+  "custom": {
+   "lyric": {
+    "text": "ma nee",
+    "syllables": [
+     {
+      "p": "M AA1",
+      "t": "ma"
+     },
+     {
+      "p": "N IY1",
+      "t": "nee"
+     }
+    ]
+   }
+  }
+ },
+ "length": 3.1,
+ "events": [
+  {
+   "t": 0.0,
+   "on": 57,
+   "vel": 96
+  },
+  {
+   "t": 0.3,
+   "on": 59,
+   "vel": 96
+  },
+  {
+   "t": 0.33,
+   "off": 57
+  },
+  {
+   "t": 0.6,
+   "on": 60,
+   "vel": 96
+  },
+  {
+   "t": 0.63,
+   "off": 59
+  },
+  {
+   "t": 0.9,
+   "on": 62,
+   "vel": 96
+  },
+  {
+   "t": 0.93,
+   "off": 60
+  },
+  {
+   "t": 1.2,
+   "on": 64,
+   "vel": 96
+  },
+  {
+   "t": 1.23,
+   "off": 62
+  },
+  {
+   "t": 1.5,
+   "off": 64
+  },
+  {
+   "t": 1.8,
+   "on": 60,
+   "vel": 96
+  },
+  {
+   "t": 2.5,
+   "off": 60
+  }
+ ],
+ "expect": {
+  "soundBy": 0.1,
+  "silentAfter": 3.0,
+  "peakBelow": -3
+ }
+}

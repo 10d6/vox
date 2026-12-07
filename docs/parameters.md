@@ -54,6 +54,17 @@ Details and sources: [`transitions.md`](transitions.md).
 | `legato.prep` | Preparation | 0–30 ct | 9 | Dip the other way before the glide (which waits 40 ms for it). |
 | `out.gain` | Output | −24–24 dB | 0 | Level after the voice. |
 
+## Lyrics (M3a)
+
+How the lyric is typed and sung: [`lyrics.md`](lyrics.md).
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `lyric.on` | Lyrics | off/on | off | Sing the lyric, one syllable per note. Off: the Vowel controls choose the vowel. Typing a lyric switches it on. |
+| `lyric.advance` | Next syllable on | Every note, Detached notes | Every note | Detached notes: a note played while another is held keeps the syllable (melisma). |
+| `lyric.consonants` | Consonant length | 0.5–3 × | 1 | Scales every consonant's length. |
+| `lyric.restart` | Restart on play | off/on | on | Back to the first syllable when the host's transport starts. |
+
 ## Physical layer (M1)
 
 | ID | Name | Range | Default | Notes |
@@ -74,7 +85,9 @@ Details and sources: [`transitions.md`](transitions.md).
 
 Kit defaults changed: `env1.attack` 0.003 s (the onset shapes the start), `env1.decay` 0.3 s,
 `env1.sustain` 1, `env1.release` 0.18 s, `env1.velocity` 0 (velocity acts
-through dynamics).
+through dynamics). Since M3a the voice applies the envelope itself (`ampEnv` off in
+`synth.json`) so the final consonants of a syllable sound after the key is released; the release
+is then a fade of 60 dB over `env1.release`, starting after them.
 
 ## The vowel map
 

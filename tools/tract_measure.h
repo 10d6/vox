@@ -17,11 +17,12 @@ constexpr int kIrLen = 16384;
 constexpr float kStepHz = 4.f, kLoHz = 80.f, kHiHz = 5500.f;
 
 // Magnitude response (dB) on kLoHz..kHiHz in kStepHz steps for a tract shape.
-inline std::vector<float> spectrum(const float* areas, int count, float length) {
+inline std::vector<float> spectrum(const float* areas, int count, float length, float velum = 0.f) {
   Tract t;
   t.prepare(kFs);
   t.configure(length);
   t.setLosses(0.0004f);
+  t.setVelum(velum);
   t.snap();
   t.setTarget(areas, count);
   std::vector<float> ir(kIrLen);
@@ -58,8 +59,8 @@ inline std::vector<float> peaks(const std::vector<float>& db, size_t count = 4) 
   return pk;
 }
 
-inline std::vector<float> formants(const float* areas, int count, float length, FILE* dump = nullptr) {
-  const auto db = spectrum(areas, count, length);
+inline std::vector<float> formants(const float* areas, int count, float length, FILE* dump = nullptr, float velum = 0.f) {
+  const auto db = spectrum(areas, count, length, velum);
   if (dump)
     for (size_t k = 0; k < db.size(); ++k) std::fprintf(dump, "%.0f %.2f\n", binHz(int(k)), db[k]);
   return peaks(db);

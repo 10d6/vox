@@ -31,6 +31,32 @@
       ]
     },
     {
+      "title": "Lyrics",
+      "wide": true,
+      "controls": [
+        {
+          "type": "lyrics"
+        },
+        {
+          "param": "lyric.on",
+          "info": "Sing the lyric: each note sings the next syllable. Off: the Vowel controls choose the vowel."
+        },
+        {
+          "param": "lyric.advance",
+          "type": "segmented",
+          "info": "Every note: each new note sings the next syllable. Detached notes: a note played while another is held (legato) keeps singing the same syllable, for melismas."
+        },
+        {
+          "param": "lyric.consonants",
+          "info": "Length of the consonants. Longer is clearer in a big room or a busy mix (research: 20–35 ms is enough in a dry room, up to ~200 ms helps in reverberation)."
+        },
+        {
+          "param": "lyric.restart",
+          "info": "Go back to the first syllable when the DAW starts playing."
+        }
+      ]
+    },
+    {
       "title": "Vowel",
       "controls": [
         {

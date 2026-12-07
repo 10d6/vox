@@ -1,0 +1,109 @@
+# Lyrics (M3a)
+
+Vox sings words: type a lyric and each note sings the next syllable. This page covers how the
+text becomes syllables, how syllables are timed against notes, and how each phoneme is made.
+
+## Typing a lyric
+
+The **Lyrics** panel has a text box, a **Start** button and a row of syllable chips. The chip
+outlined in the accent colour is the one the next note will sing; the shaded chip is the one
+sounding now. Clicking a chip makes it the next one.
+
+- **Words** are looked up in the CMU Pronouncing Dictionary (125,000 words, embedded in the
+  page; see [Licensing](#licensing)). "'s" endings are added to the dictionary word ("singer's").
+- **Unknown words** get a letter-to-sound guess. Their chips have a dashed border; hover for the
+  phonemes and type them yourself if the guess is wrong.
+- **Syllables** follow the maximal-onset rule: the consonants between two vowels start the
+  second syllable as far as English allows ("ha-ppy" sings /hæ/ + /pi/, "ex-tra" /ɛk/ + /strə/;
+  /ŋ/ never starts one, so "sing-er"). That puts consonants at the start of notes, where singers
+  put them.
+- **Hyphens** inside a word ("A-ma-zing") label the chips by hand when the count matches the
+  dictionary's syllables; the phonemes still come from the dictionary.
+- **Phonemes** in square brackets are sung as typed: `[M AA1 - N IY0]` is two syllables. Without
+  `-` they are split by the same rule. Symbols: ARPAbet, as below.
+- **`_`** holds the previous syllable's vowel over another note; its final consonants move to the
+  last `_` (`home _ _` sings "ho-o-ome" over three notes).
+- Punctuation is ignored. The lyric and its syllables are saved with the patch (custom state
+  `lyric`), so a preset carries its words; the page re-reads the text only when it is edited.
+
+Typing a lyric switches **Lyrics** on and goes back to the first syllable.
+
+## Notes and syllables
+
+| Setting | Effect |
+|---|---|
+| Lyrics (`lyric.on`) | Off: the Vowel panel sets the vowel, as before M3. |
+| Next syllable on (`lyric.advance`) | **Every note**: each note-on takes the next syllable. **Detached notes**: a note played while another key is held keeps the current syllable, so a slurred run is a melisma; only notes from silence move on. |
+| Consonant length (`lyric.consonants`) | Scales every consonant (0.5–3×). Longer is clearer in a big room or a busy mix. |
+| Restart on play (`lyric.restart`) | The host's transport starting goes back to the first syllable. |
+
+Notes struck within 40 ms of each other (a chord) share one syllable. After the last syllable the
+lyric starts again from the first.
+
+A syllable is sung in three parts:
+
+1. **Onset** at note-on: its consonants in turn, each for its own length, then a 30 ms glide into
+   the vowel. In live play there is no look-ahead, so the onset starts at the key; anticipating the
+   beat needs the notes in advance (M3c, for sequenced playback).
+2. **Nucleus** while the key is held. A diphthong holds its first element and glides to the
+   second only when the key is released (120 ms), as singers do (research `phonemes.md` §2).
+3. **Coda** after release: the vowel is held at least 60 ms, then the final consonants sound, then
+   the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
+   (`ampEnv` off).
+
+In legato (overlapping notes, voice mode Legato), the previous syllable's coda and the new onset
+run together at 70 % of their length, and the vowel moves with the legato pitch glide.
+
+## How phonemes are made
+
+All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target for the tract:
+
+- **Vowels** are points on the vowel map (the same map as the Vowel panel). AH0 is a schwa at
+  (0.6, 0.5).
+- **Diphthongs** AW AY EY OW OY: two vowel-map points.
+- **Nasals** M N NG: an oral closure at the lips, alveolar ridge or velum (scaled with the tract
+  length), velum open 1.2 cm².
+- **L**: a 0.2 cm² narrowing at the alveolar ridge. **R**: a glide to /ɝ/ with lips at 0.6 (F3
+  falls to ~0.7 of the vowel's, research §8a). **W**: /u/ with lips at 0.45. **Y**: /i/ with a
+  0.3 cm² palatal narrowing.
+- **HH**: breath noise through the next vowel's shape, voicing off.
+- **Stops, fricatives, affricates** are stand-ins in M3a: a closure or narrowing at the right
+  place, voiced ones with a murmur, voiceless ones with breath noise from the glottis (and a short
+  aspiration after a voiceless stop). They time and place the words correctly but don't yet sound
+  like /s/ or /t/. M3b makes fricatives real noise at the constriction; M3c gives stops a pressure
+  build-up and burst.
+
+Each consonant's level relative to the vowels is calibrated to LibriSpeech (research
+`data/voice_measurements/librispeech_*`, CC BY 4.0): `tools/calibrate_phonemes.cpp` measures the
+tract for each phoneme and writes the gains to `src/dsp/phoneme_levels.h`
+(`vox_phonemes --write src/dsp/phoneme_levels.h`; CI runs `--check`). Voiced closures sit 20 dB
+under the vowel; voiceless stops use /h/'s level. Re-run it after changing the tract or
+`phonemes.h`.
+
+Measured against LibriSpeech's consonant formants: /j/ F2 2300 Hz (speech 2764), /r/ F3 1660 Hz
+(1880), nasal murmur F1 280–372 Hz. Sung consonants are a little more vowel-like than spoken
+ones, which is in the right direction.
+
+## ARPAbet
+
+| Vowels | | Consonants | |
+|---|---|---|---|
+| AA f**a**ther | AY b**i**te | B D G P T K | stops |
+| AE c**a**t | EY b**ai**t | F V TH DH S Z SH ZH HH | fricatives, /h/ |
+| AH c**u**t (AH0: schwa) | OW b**oa**t | CH JH | affricates |
+| AO c**au**ght | OY b**oy** | M N NG | nasals |
+| EH b**e**t | AW b**ou**t | L R W Y | liquids and glides |
+| ER b**ir**d | IH b**i**t | | |
+| IY b**ea**t | UH b**oo**k, UW b**oo**t | | |
+
+Stress digits (0, 1, 2) are accepted and kept, but only AH0 changes the sound.
+
+## Licensing
+
+The dictionary is the CMU Pronouncing Dictionary (cmusphinx/cmudict), 2-clause BSD, Carnegie
+Mellon University. `tools/make_dictionary.py` re-encodes its first pronunciations into
+`ui/custom.js`, with the licence text above the data; it ships inside the page and the plugins,
+and `NOTICE.md` carries the notice too. See [`LICENSING.md`](../LICENSING.md).
+
+To update it: clone cmudict, run `python3 -I tools/make_dictionary.py <checkout> ui/custom.js`,
+then `node tools/test_lyrics.mjs`.
