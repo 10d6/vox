@@ -16,7 +16,8 @@ inside a pharynx at least ~6× wider (KB §3.2 [V]).
 - Epilarynx (0–2.5 cm): area × (1 − 0.8 ring). The fitted shapes hold it at 1.5 cm², so ring 1
   gives 0.3 cm².
 - Pharynx above it (2.5–6.5 cm): area × (1 + 1.3 ring).
-- Source: Rd − 0.15 × ring (ring narrowing also raises source–tract interaction, KB §3.2) [T].
+- Source: Rd − 0.3 × ring (ring narrowing also raises source–tract interaction, KB §3.2) [T];
+  0.15 until the glottis fix ([`ring.md`](ring.md)).
 - Dynamics: ring + 0.02 per dB above mf, less below, since the singer's formant level follows
   breath pressure (research control §2 rule 5) [T].
 
@@ -25,7 +26,7 @@ Measured on the tract alone: on men's /ɑ/, F3 and F4 move from 2.58/3.58 kHz to
 /u/ ~8 dB. In the synth's output (4 vowels, two voice sizes, three pitches each), ring 0 → 1
 raises 2–4 kHz relative to 0–2 kHz by 3.5 dB on average.
 
-**Limitation (found in M2c).** That is band energy. Measured as VocalSet does (the singing power
+**Limitation (found in M2c; mostly fixed since, see [`ring.md`](ring.md)).** That is band energy. Measured as VocalSet does (the singing power
 ratio: the strongest peak in 2–4 kHz minus the strongest in 0–2 kHz), ring barely helps: F3 and F4
 approach but don't merge into one peak, and a search over ring geometries found at most ~+3 dB,
 with F1/F2 moving ~20 %. The 1-D tract without piriform sinuses can't form a strong cluster from

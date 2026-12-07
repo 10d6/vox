@@ -55,6 +55,9 @@ class LFSource {
   void setRng(uint32_t seed) { rng_.s = seed | 1u; }
   float flow() const { return flow_; }      // integrated flow (arbitrary units), for noise gating
   float openness() const { return open_; }  // 1 in the open phase, 0 in the closed phase
+  // Smooth estimate of the glottal opening, 0 (closed) ... 1, following the flow pulse over the open
+  // and return phases: 16 x^2 (1 - x)^2 with x the phase over te + 2 ta.
+  float opening() const { return opening_; }
 
   // One sample of the flow derivative, peak negative excursion ~ -1 (Ee = 1) times shimmer.
   // The open phase e^{alpha t} sin(wg t) runs as a damped-oscillator recurrence and the return
@@ -74,6 +77,11 @@ class LFSource {
       open_ = 0.f;
     }
     e *= amp_;
+    {
+      const float x = phase_ / (te_ + 2.f * ta_);
+      const float q = x < 1.f ? 4.f * x * (1.f - x) : 0.f;
+      opening_ = q * q;
+    }
     phase_ += inc_;
     flow_ += e * inc_;
     flow_ *= 0.9995f;  // leak keeps the integral bounded
@@ -102,7 +110,7 @@ class LFSource {
     te_ = sh.te; ta_ = sh.ta; wg_ = sh.wg; eps_ = sh.eps; expEnd_ = sh.expEnd; alpha_ = sh.alpha; e0_ = sh.e0;
   }
   float fs_ = 96000.f, f0_ = 110.f, rd_ = 1.f, shapeRd_ = -1.f;
-  float phase_ = 1.f, inc_ = 0.f, amp_ = 1.f, flow_ = 0.f, open_ = 0.f;
+  float phase_ = 1.f, inc_ = 0.f, amp_ = 1.f, flow_ = 0.f, open_ = 0.f, opening_ = 0.f;
   float te_ = 0.6f, ta_ = 0.01f, wg_ = 1.f, eps_ = 1.f, expEnd_ = 0.f, alpha_ = 0.f, e0_ = 1.f;
   float jitter_ = 0.f, shimmer_ = 0.f;
   float y0_ = 0.f, y1_ = 0.f, c1_ = 0.f, c2_ = 0.f, ret_ = 0.f, retDecay_ = 1.f;
@@ -170,6 +178,11 @@ inline LFShape solveLFShape(float rdIn) {
 // high frequencies radiate more than low ones. Output is the volume-velocity-like wave R - L at
 // the lips plus the nostrils, each times its end area (volume flow).
 // ---------------------------------------------------------------------------------------------
+// Glottal end of the tract [T, docs/ring.md]: nearly fully reflecting while the folds are closed,
+// much less while they're open. The closed glottis is what lets the narrow epilarynx ring as its
+// own resonator (the singer's formant); a constant 0.75 damped it.
+constexpr float kGlottisClosedR = 0.97f, kGlottisOpenR = 0.55f, kGlottisLeakR = 0.12f;
+
 class Tract {
  public:
   static constexpr int kMax = 96;
@@ -306,7 +319,7 @@ class Tract {
   static constexpr int kCoefEvery = 8;
   float r_[kMax] = {};
   int coefCount_ = 0;
-  float glideBlock_ = 0.01f, damp_ = 0.9995f, glotR_ = 0.75f, lipLp_ = 0.f, noseLp_ = 0.f;
+  float glideBlock_ = 0.01f, damp_ = 0.9995f, glotR_ = kGlottisClosedR, lipLp_ = 0.f, noseLp_ = 0.f;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -385,6 +398,8 @@ class Singer {
     p_ = p;
     src_.setRd(p.rd); src_.setJitter(p.jitter, p.shimmer);
     tract_.setVelum(p.velum); tract_.setLosses(p.losses);
+    // breathy voices (Rd above ~1.2) don't close fully between pulses
+    glottalLeak_ = std::clamp((p.rd - 1.2f) / 1.5f, 0.f, 1.f);
   }
   // Render `n` samples at the output rate, adding into out.
   void render(float* out, int n) {
@@ -424,6 +439,11 @@ class Singer {
       for (int s = 0; s < 2; ++s) {
         voicingNow_ += voicingStep_;
         const float g = src_.next() * voicingNow_;
+        // glottal end: nearly closed (reflecting) between pulses, open while the flow pulse passes;
+        // with no voicing (an aspirate lead-in) the glottis stays open
+        const float closedR = kGlottisClosedR - kGlottisLeakR * glottalLeak_;
+        const float opening = 1.f - voicingNow_ * (1.f - src_.opening());
+        tract_.setGlottalReflection(closedR - (closedR - kGlottisOpenR) * opening);
         // aspiration: high-passed noise, stronger while the glottis is open
         const float w = rng_.uni();
         noiseHp_ += 0.25f * (w - noiseHp_);
@@ -445,7 +465,7 @@ class Singer {
   VoiceParams p_;
   float vibPhase_ = 0.f, flutPhase_[3] = {0, 0, 0}, dc_ = 0.f, dcIn_ = 0.f, noiseHp_ = 0.f;
   float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f, duckAge_ = 1e3f;
-  float voicingNow_ = 1.f, voicingStep_ = 0.f;
+  float voicingNow_ = 1.f, voicingStep_ = 0.f, glottalLeak_ = 0.f;
 };
 
 }  // namespace vox
