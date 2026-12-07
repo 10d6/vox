@@ -17,6 +17,7 @@
     "vib.depth": 15,
     "vib.onset": 0.5,
     "onset.type": -0.3,
-    "out.gain": 14
+    "out.gain": 14,
+    "src.variation": 0.6
   }
 }

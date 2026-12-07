@@ -22,6 +22,7 @@
     "legato.time": 100,
     "legato.overshoot": 8,
     "legato.prep": 5,
-    "out.gain": 4
+    "out.gain": 4,
+    "src.variation": 0.5
   }
 }

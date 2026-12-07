@@ -106,7 +106,12 @@
           "info": "Glottal pulse shape (Fant's Rd) at full voice: pressed and bright at the left, breathy at the right. Softer dynamics and head voice add to it. CC 74."
         },
         {
-          "param": "src.breath"
+          "param": "src.breath",
+          "info": "Breath noise: turbulence at the glottis, mostly below 4 kHz, pulsing with the voice and shaped by the vowel. Rises as the dynamics get softer."
+        },
+        {
+          "param": "src.variation",
+          "info": "Slow, natural wander of pitch, loudness and voice quality, as no singer holds a note perfectly still. 0.5 matches VocalSet's straight tones (about 10 cents of quick wander); opera is steadier, pop and children looser. Roughness is the fast, cycle-to-cycle kind."
         },
         {
           "param": "src.rough"
