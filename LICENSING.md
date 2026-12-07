@@ -5,8 +5,8 @@ allow, so the choice can be made later without re-auditing everything.
 
 ## The most permissive licence currently possible
 
-As of 6 December 2026: **any licence for Vox's own code, including a
-public-domain-equivalent one (0BSD, MIT-0, Unlicense) or MIT**, with three
+As of 7 December 2026: **any licence for Vox's own code, including a
+public-domain-equivalent one (0BSD, MIT-0, Unlicense) or MIT**, with four
 conditions that no code licence can remove:
 
 1. **Attribution for CC BY 4.0 data.** Numbers derived from VocalSet, EMVD,
@@ -19,7 +19,12 @@ conditions that no code licence can remove:
    the binaries would have to be AGPL; to keep the release permissive, the
    plugins need JUCE's non-AGPL licence (Starter or paid). The web build and
    the core contain no JUCE.
-3. **synthkit must be licensed compatibly.** synthkit has no licence yet
+3. **The CMU Pronouncing Dictionary's notice (2-clause BSD).** Since M3a the page and
+   plugins embed CMUdict. Its copyright notice, conditions and disclaimer must stay with the
+   source (they are above the data in `ui/custom.js`) and be reproduced in the documentation of
+   binary releases (`NOTICE.md`, to go into the plugin zips and the page's about text with the
+   CC BY credits). Permissive; it doesn't restrict the choice of Vox's licence.
+4. **synthkit must be licensed compatibly.** synthkit has no licence yet
    either (same owner). If Vox uses any `sk::wa` Web Audio block, Chromium's
    BSD notice ships too.
 
@@ -39,10 +44,10 @@ imports something.
 | `lf_rd_source_table.csv` | Rd per dB of dynamics (M2a, via the research's derivation) | CC0 (model) | none | 2026-12-06 |
 | `vocalset_*` | in use (M2a): couplings to dynamics, vibrato defaults, level per octave; transitions (M2c) | CC BY 4.0 | credit "VocalSet (Wilkins et al., 2018)": done in `NOTICE.md` | 2026-12-06 |
 | `rosen2024_*` | breath pressure (M2) | CC BY 4.0 | credit "Rosen, Veillette & Nusbaum (2024)" | 2026-12-06 |
-| `librispeech_*` | consonants (M3, M5) | CC BY 4.0 | credit "LibriSpeech (Panayotov et al., 2015)" | 2026-12-06 |
+| `librispeech_*` | in use (M3a): consonant levels (`src/dsp/phoneme_levels.h`) and formant checks; more in M3b/c | CC BY 4.0 | credit "LibriSpeech (Panayotov et al., 2015)": done in `NOTICE.md` | 2026-12-07 |
 | `vocadito_*` | scoops and falls (M5) | CC BY 4.0 | credit "vocadito (Bittner et al., 2021)" | 2026-12-06 |
 | `emvd_*`, `distortion_subharmonics_*` | grit and distortion (M5) | CC BY 4.0 | credit EMVD (Tailleur et al., 2024) and VocalSet | 2026-12-06 |
-| CMUdict | lyric dictionary (M3, if bundled) | BSD-style, unconfirmed | confirm before bundling | — |
+| CMUdict (cmusphinx/cmudict @ 7479086) | in use (M3a): lyric dictionary, embedded in `ui/custom.js` by `tools/make_dictionary.py` | BSD-2-Clause (CMU) | keep the notice with source and binaries: done in `ui/custom.js` and `NOTICE.md` | 2026-12-07 |
 
 Not to be used for anything shipped: non-commercial sets (choir multitracks,
 phonation-mode and CVT datasets, GTSinger and similar) and GPL code

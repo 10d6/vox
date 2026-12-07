@@ -1,0 +1,128 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Hymn: Amazing Grace",
+  "params": {
+    "lyric.on": 1
+  },
+  "custom": {
+    "lyric": {
+      "text": "A-ma-zing grace, how sweet the sound that saved a wretch like me. I once was lost, but now am found, was blind, but now I see.",
+      "syllables": [
+        {
+          "p": "AH0",
+          "t": "A"
+        },
+        {
+          "p": "M EY1",
+          "t": "ma"
+        },
+        {
+          "p": "Z IH0 NG",
+          "t": "zing"
+        },
+        {
+          "p": "G R EY1 S",
+          "t": "grace"
+        },
+        {
+          "p": "HH AW1",
+          "t": "how"
+        },
+        {
+          "p": "S W IY1 T",
+          "t": "sweet"
+        },
+        {
+          "p": "DH AH0",
+          "t": "the"
+        },
+        {
+          "p": "S AW1 N D",
+          "t": "sound"
+        },
+        {
+          "p": "DH AE1 T",
+          "t": "that"
+        },
+        {
+          "p": "S EY1 V D",
+          "t": "saved"
+        },
+        {
+          "p": "AH0",
+          "t": "a"
+        },
+        {
+          "p": "R EH1 CH",
+          "t": "wretch"
+        },
+        {
+          "p": "L AY1 K",
+          "t": "like"
+        },
+        {
+          "p": "M IY1",
+          "t": "me"
+        },
+        {
+          "p": "AY1",
+          "t": "I"
+        },
+        {
+          "p": "W AH1 N S",
+          "t": "once"
+        },
+        {
+          "p": "W AA1 Z",
+          "t": "was"
+        },
+        {
+          "p": "L AO1 S T",
+          "t": "lost"
+        },
+        {
+          "p": "B AH1 T",
+          "t": "but"
+        },
+        {
+          "p": "N AW1",
+          "t": "now"
+        },
+        {
+          "p": "AE1 M",
+          "t": "am"
+        },
+        {
+          "p": "F AW1 N D",
+          "t": "found"
+        },
+        {
+          "p": "W AA1 Z",
+          "t": "was"
+        },
+        {
+          "p": "B L AY1 N D",
+          "t": "blind"
+        },
+        {
+          "p": "B AH1 T",
+          "t": "but"
+        },
+        {
+          "p": "N AW1",
+          "t": "now"
+        },
+        {
+          "p": "AY1",
+          "t": "I"
+        },
+        {
+          "p": "S IY1",
+          "t": "see"
+        }
+      ]
+    }
+  }
+}

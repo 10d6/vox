@@ -1,0 +1,144 @@
+{
+ "patch": {
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Lyric sonorants",
+  "params": {
+   "lyric.on": 1,
+   "vib.depth": 20
+  },
+  "custom": {
+   "lyric": {
+    "text": "ma na la wa ya ra ha home all",
+    "syllables": [
+     {
+      "p": "M AA1",
+      "t": "ma"
+     },
+     {
+      "p": "N AA1",
+      "t": "na"
+     },
+     {
+      "p": "L AA1",
+      "t": "la"
+     },
+     {
+      "p": "W AA1",
+      "t": "wa"
+     },
+     {
+      "p": "Y AA1",
+      "t": "ya"
+     },
+     {
+      "p": "R AA1",
+      "t": "ra"
+     },
+     {
+      "p": "HH AA1",
+      "t": "ha"
+     },
+     {
+      "p": "HH OW1 M",
+      "t": "home"
+     },
+     {
+      "p": "AO1 L",
+      "t": "all"
+     }
+    ]
+   }
+  }
+ },
+ "length": 7.7,
+ "events": [
+  {
+   "t": 0.0,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 0.55,
+   "off": 57
+  },
+  {
+   "t": 0.8,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 1.35,
+   "off": 57
+  },
+  {
+   "t": 1.6,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 2.15,
+   "off": 57
+  },
+  {
+   "t": 2.4,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 2.95,
+   "off": 57
+  },
+  {
+   "t": 3.2,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 3.75,
+   "off": 57
+  },
+  {
+   "t": 4.0,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 4.55,
+   "off": 57
+  },
+  {
+   "t": 4.8,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 5.35,
+   "off": 57
+  },
+  {
+   "t": 5.6,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 6.15,
+   "off": 57
+  },
+  {
+   "t": 6.4,
+   "on": 57,
+   "vel": 100
+  },
+  {
+   "t": 6.95,
+   "off": 57
+  }
+ ],
+ "expect": {
+  "soundBy": 0.1,
+  "silentAfter": 7.6,
+  "peakBelow": -3
+ }
+}
