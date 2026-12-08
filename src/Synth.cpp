@@ -67,7 +67,7 @@ constexpr float kAspRd = 0.8f, kAspRdTime = 0.15f;               // breathy star
 
 // Lyrics (docs/lyrics.md) [T]
 constexpr float kChordWindow = 0.04f;      // s: notes starting this close together share a syllable
-constexpr float kLegatoConsonants = 0.7f;  // consonants between legato notes are this much shorter
+  // consonants between legato notes are this much shorter
 constexpr float kDiphthongGlide = 0.12f;   // s: glide to a diphthong's second element at key-up
 constexpr float kMaxHandOverWait = 0.35f;  // s: the longest a new syllable waits for the last one's coda
 constexpr float kWaitWhenReleased = 0.04f; // s: ...once its own key is up (see release())
@@ -362,8 +362,10 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
       nSegs = segIdx = 0;
       // after a release (a detached note on a voice still fading) the onset is a word's start, as from
       // silence: full length, starting in its own state; in legato it runs on from the vowel, shorter
-      const float k = synth.consonantScale * (wasReleased ? 1.f : kLegatoConsonants);
-      const float kCoda = synth.consonantScale;  // the coda keeps its length: it's what ends the word
+      // full length, as at a word's start: at 70 % (kLegatoConsonants) they were hard to hear in
+      // legato mode, where poly (one voice handing over to the next) kept them whole
+      const float k = synth.consonantScale;
+      const float kCoda = synth.consonantScale;
       if (wasReleased) { snapPhone = true; quickFirst = syl.nOnset > 0; }
       if (prevIndex >= 0 && !wasReleased)
         for (int i = 0; i < prevSyl.nCoda; ++i) addConsonant(prevSyl.coda[i], kCoda, true);
