@@ -69,6 +69,8 @@ constexpr float kAspRd = 0.8f, kAspRdTime = 0.15f;               // breathy star
 constexpr float kChordWindow = 0.04f;      // s: notes starting this close together share a syllable
 constexpr float kLegatoConsonants = 0.7f;  // consonants between legato notes are this much shorter
 constexpr float kDiphthongGlide = 0.12f;   // s: glide to a diphthong's second element at key-up
+constexpr float kMaxHandOverWait = 0.35f;  // s: the longest a new syllable waits for the last one's coda
+constexpr float kWaitWhenReleased = 0.04f; // s: ...once its own key is up (see release())
 constexpr float kMinVowel = 0.06f;         // s: a released note still sings this much of its vowel
 constexpr float kClosureGlide = 12.f, kNarrowGlide = 25.f, kVowelFromConsonant = 30.f;  // ms
 constexpr float kFadeDb = 60.f;            // the release fades this far over env1.release
@@ -95,6 +97,14 @@ struct VoxVoice : Voice {
   void release() override;
   void render(VoiceContext& ctx, Buffer& out) override;
   bool active() const override { return !finished; }
+  // One singer: when another voice takes the line with a new syllable, this one sings its coda now
+  // (as if released) and says how long it has left to sing.
+  float handOver();
+  void handOverVowel();     // a melisma moving to another voice: fade out, no coda (it's the new voice's)
+  bool handedOver = false;
+  bool quickFade = false;   // fade over 40 ms (a vowel handed over), not env1.release
+  float age = 0.f;          // s since the note started  // released by a hand-over (the key's own release then changes nothing)
+  float waitLeft = 0.f;     // s: silence before this note starts, while the previous syllable ends
 
   // Articulation: a timeline of segments, each a phoneme to move the tract to.
   enum Role : uint8_t { kConsonant, kNucleus, kSecond, kAspiration };
@@ -158,6 +168,7 @@ struct Vox : Synth {
   bool wasPlaying = false, posDirty = true;
   // read by voices in start() (set in processEvents, the same thread)
   bool lyricsActive = false;
+  VoxVoice* lead = nullptr;  // the voice singing the line's latest syllable (lyrics on)
   float consonantScale = 1.f;
 
   vox::LFShapeTable lfTable;
@@ -300,6 +311,25 @@ void VoxVoice::prepare(const PrepareInfo& info) {
 void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   velocity = n.vel;
   const int idx = synth.lyricsActive ? synth.syllableFor(n.channel, n.note) : -1;
+  // A new syllable on another voice (overlapping keys in poly mode): one singer can't sing two, so
+  // the voice singing the line ends its syllable first and this one starts after its coda. Chord
+  // notes share a syllable and don't hand over.
+  waitLeft = 0.f;
+  handedOver = quickFade = false;
+  bool continueVowel = false;  // a melisma on a new voice: no onset
+  if (idx >= 0) {
+    VoxVoice* prev = synth.lead;
+    if (prev && prev != this && !prev->finished && !prev->fading) {
+      if (prev->sylIndex != idx) {
+        waitLeft = std::min(prev->handOver(), kMaxHandOverWait);
+      } else if (!prev->released && prev->age > kChordWindow) {  // same syllable, not a chord: melisma
+        prev->handOverVowel();
+        continueVowel = true;
+      }
+    }
+    synth.lead = this;
+  }
+  age = 0.f;
   const bool wasReleased = released;
   released = fading = finished = false;
   fadeAge = 0.f;
@@ -317,7 +347,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     sylIndex = -1;
     loadSyllable(idx);
     nSegs = segIdx = 0;
-    for (int i = 0; i < syl.nOnset; ++i) addConsonant(syl.onset[i], synth.consonantScale, false);
+    if (!continueVowel)
+      for (int i = 0; i < syl.nOnset; ++i) addConsonant(syl.onset[i], synth.consonantScale, false);
     addNucleus();
   } else {
     pendingChange = true;  // sounding already (legato, a retrigger or a steal): a pitch transition
@@ -332,9 +363,10 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
       // after a release (a detached note on a voice still fading) the onset is a word's start, as from
       // silence: full length, starting in its own state; in legato it runs on from the vowel, shorter
       const float k = synth.consonantScale * (wasReleased ? 1.f : kLegatoConsonants);
+      const float kCoda = synth.consonantScale;  // the coda keeps its length: it's what ends the word
       if (wasReleased) { snapPhone = true; quickFirst = syl.nOnset > 0; }
       if (prevIndex >= 0 && !wasReleased)
-        for (int i = 0; i < prevSyl.nCoda; ++i) addConsonant(prevSyl.coda[i], k, true);
+        for (int i = 0; i < prevSyl.nCoda; ++i) addConsonant(prevSyl.coda[i], kCoda, true);
       for (int i = 0; i < syl.nOnset; ++i) addConsonant(syl.onset[i], k, false);
       addNucleus();
     }
@@ -386,7 +418,27 @@ void VoxVoice::addNucleus() {
 
 // Key-up: the vowel gets at least kMinVowel, then the diphthong's glide and the coda; the
 // release fades after them.
+float VoxVoice::handOver() {
+  if (finished || fading) return 0.f;
+  const float before = waitLeft;
+  if (!released) { release(); handedOver = true; }
+  float t = 0.f;  // the rest of the timeline (the vowel's minimum, a diphthong's glide, the coda)
+  for (int i = segIdx; i < nSegs; ++i) t += segs[i].dur;
+  return before + std::max(0.f, t - segAge);
+}
+
+void VoxVoice::handOverVowel() {
+  released = handedOver = quickFade = true;
+  heldAmp = amp;
+  nSegs = std::min(nSegs, segIdx + 1);  // the vowel ends here: no glide, no coda
+  if (nSegs > 0) { segs[nSegs - 1].hold = false; segs[nSegs - 1].dur = segAge; }
+}
+
 void VoxVoice::release() {
+  if (handedOver) return;  // already singing its coda, handed over to the next syllable
+  // released while still waiting for the syllable before: the kit frees a released voice after
+  // 50 ms of silence, so don't wait longer than that
+  waitLeft = std::min(waitLeft, kWaitWhenReleased);
   released = true;
   heldAmp = amp;
   for (int i = segIdx; i < nSegs; ++i)
@@ -405,6 +457,11 @@ void VoxVoice::release() {
 }
 
 void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
+  age += float(out.frames) / sr;
+  if (waitLeft > 0.f) {  // the syllable before is still ending on another voice
+    waitLeft -= float(out.frames) / sr;
+    return;
+  }
   auto& tract = singer.tract();
   if (fresh) {
     singer.source().setTable(&synth.lfTable);
@@ -647,7 +704,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   // diphthong's glide and the coda, then fades over env1.release.
   const float* env = ctx.envSamples(1);
   if (released && tailDone && !fading) fading = true;
-  const float rel = std::max(0.002f, ctx.get(synth.envRelease));
+  const float rel = quickFade ? 0.04f : std::max(0.002f, ctx.get(synth.envRelease));
   const float k = std::exp(-kFadeDb / 20.f * 2.30258509f / (rel * sr));
   const float step = (g1 - g0) / float(out.frames);
   for (int i = 0; i < out.frames; ++i) {

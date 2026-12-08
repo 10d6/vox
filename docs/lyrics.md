@@ -52,8 +52,16 @@ A syllable is sung in three parts:
    the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
    (`ampEnv` off).
 
-In legato (overlapping notes, voice mode Legato), the previous syllable's coda and the new onset
-run together at 70 % of their length, and the vowel moves with the legato pitch glide.
+**One singer.** The lyric is one line, whatever the voice mode:
+
+- In voice mode Legato, an overlapping note sings the previous syllable's coda (full length) and
+  then the new onset (70 % of its length), while the vowel moves with the legato pitch glide.
+- In Poly, an overlapping note with a new syllable takes the line over: the voice that was singing
+  ends its syllable at once (its coda, as if released) and the new voice starts after it (up to
+  350 ms later), so the end of "lost" isn't buried under "but". With Detached notes, an overlapping
+  note continues the same vowel on the new voice and the old one fades in 40 ms without its coda,
+  which comes at the end of the melisma. Chord notes (within 40 ms) still share a syllable and
+  sound together.
 
 ## How phonemes are made
 
