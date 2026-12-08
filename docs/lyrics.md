@@ -35,6 +35,7 @@ Typing a lyric switches **Lyrics** on and goes back to the first syllable.
 | Lyrics (`lyric.on`) | Off: the Vowel panel sets the vowel, as before M3. |
 | Next syllable on (`lyric.advance`) | **Every note**: each note-on takes the next syllable. **Detached notes**: a note played while another key is held keeps the current syllable, so a slurred run is a melisma; only notes from silence move on. |
 | Consonant length (`lyric.consonants`) | Scales every consonant (0.5–3×). Longer is clearer in a big room or a busy mix. |
+| Consonant level (`lyric.diction`) | The noisy consonants (s, z, f, t, k, h…) above speech's level, −6 to +12 dB (default +6). Sonorants (m n l r w y) aren't changed. |
 | Restart on play (`lyric.restart`) | The host's transport starting goes back to the first syllable. |
 
 Notes struck within 40 ms of each other (a chord) share one syllable. After the last syllable the

@@ -32,6 +32,9 @@ constexpr float kClosed = 0.02f;  // cm^2: a closure (the waveguide keeps a sliv
 // the glottis): their pulse shape is this much breathier (Rd) [T, fitted by ear to research §8a's
 // "voicing band 10-25 dB above the frication"].
 constexpr float kVoicedFricativeRd = 1.0f;
+// cm^2: the least opening in front of a fricative made behind the lips (then its lips factor): sound
+// leaves through the lip opening in this model, and a rounded vowel's small one smothers the hiss [T]
+constexpr float kFricativeLipArea = 8.0f;
 
 struct Phone {
   const char* arpa;
@@ -145,6 +148,11 @@ inline void applyGesture(const Phone& p, float* areas, float lengthCm) {
     const float fromLips = lengthCm * (1.f - float(i) / float(kVowelSections - 1));
     if (p.place.to > 0.f && fromLips >= p.place.from * scale && fromLips <= p.place.to * scale)
       areas[i] = std::min(areas[i], p.area);
+    // a fricative made behind the lips opens the space in front of it at least this far, whatever
+    // the vowel: after a rounded vowel the lips stay rounded but don't smother the hiss (/s/ in
+    // "lost", "use"; that space is the cavity that shapes it)
+    if (p.kind == Kind::Fricative && p.fricCm > 0.f && fromLips < p.place.from * scale)
+      areas[i] = std::max(areas[i], kFricativeLipArea);
     if (fromLips < 1.0f * scale) areas[i] *= p.lips;
     areas[i] = std::max(areas[i], kClosed);
   }

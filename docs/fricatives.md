@@ -20,6 +20,14 @@ noise from the glottis); since M3b they are made as follows.
 - **Voiced fricatives** /v ð z ʒ/ use their voiceless partner's noise, plus voicing that is weak
   and low (the pulse shape 1.0 Rd breathier, `kVoicedFricativeRd`). Their noise pulses with the
   glottis (60 % dip while it is closed), as turbulence does when the flow is modulated.
+- **The space in front** of a fricative made behind the lips is at least 8 cm² (`kFricativeLipArea`,
+  then the fricative's own lips factor), whatever the vowel: in this model sound leaves through the
+  lip opening, and a rounded vowel's small one smothered the hiss (/s/ after /u/ was 23 dB weaker
+  than after /ɑ/, now ~3 dB; after /ɔ/ 7 dB, now ~5). The vowel's ring/twang/brightness/tuning
+  shaping isn't applied under a fricative either.
+- **Level**: on top of the calibrated level, `lyric.diction` (Consonant level, default +6 dB) lifts
+  the noisy consonants above speech's balance: a final /s/ right after a held vowel is masked at
+  speech level ("lost", "was" were inaudible in review).
 - **Onsets**: a syllable that starts a word (a note from silence, or a detached note on a voice
   still fading) starts in its first consonant's state, with the tongue already in place (5 ms):
   otherwise a word-initial /s/ began with a few ms of voiced vowel and noise ringing the open tube's

@@ -149,7 +149,7 @@ struct Vox : Synth {
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
   Param length, back, close, glide, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
   // Lyrics
-  Param lyricOn, lyricAdvance, lyricConsonants, lyricRestart, envRelease;
+  Param lyricOn, lyricAdvance, lyricConsonants, lyricDiction, lyricRestart, envRelease;
   Custom<vox::Lyric> lyric;
   MessageId msgGoto, msgRestart, msgPos;
   int16_t noteSyl[16][128];
@@ -256,6 +256,9 @@ struct Vox : Synth {
     lyricOn = b.add("lyric.on").name("Lyrics").toggle().def(0).group("Lyrics");
     lyricAdvance = b.add("lyric.advance").name("Next syllable on").choices({"Every note", "Detached notes"}).def(0).group("Lyrics");
     lyricConsonants = b.add("lyric.consonants").name("Consonant length").range(0.5, 3).log().def(1).unit("×").group("Lyrics");
+    // diction: the noisy consonants' level above speech's (0 dB: LibriSpeech's levels re the vowels).
+    // Singers project them: a final /s/ right after a held vowel is masked at speech level.
+    lyricDiction = b.add("lyric.diction").name("Consonant level").range(-6, 12).def(6).unit("dB").group("Lyrics");
     lyricRestart = b.add("lyric.restart").name("Restart on play").toggle().def(1).group("Lyrics");
 
     length = b.add("tract.length").name("Tract length").range(12.5, 19.5).def(14.6).unit("cm").group("Singer");
@@ -526,7 +529,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     shaped = sh;
     shownSeg = segIdx;
     vox::vowelAreas(vw, gw, areas);
-    vox::applyShaping(areas, length, shaped);
+    // the shaping makes vowels ring; under a fricative it only colours (and dims) the hiss, so the
+    // fricative takes the plain vowel's shape, as in calibration
+    const bool fricative = consonant && cur.role == kConsonant && phone->fricCm >= 0.f;
+    if (!fricative) vox::applyShaping(areas, length, shaped);
     if (consonant && cur.role == kConsonant) vox::ph::applyGesture(*phone, areas, length);
     tract.setTarget(areas, vox::kVowelSections);
   }
@@ -540,6 +546,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     } else {
       wantVoicing = phone->voicing; wantNoise = phone->noise; wantVelum = phone->velum;
       wantGainDb = vox::ph::kLevelGainDb[cur.ph];
+      const auto kind = phone->kind;  // the noisy ones get the diction boost; sonorants stay as sung
+      if (kind == vox::ph::Kind::Fricative || kind == vox::ph::Kind::Stop || kind == vox::ph::Kind::Affricate ||
+          cur.role == kAspiration || phone->noise > 0.f)
+        wantGainDb += ctx.get(synth.lyricDiction);
       if (phone->fricCm >= 0.f) {  // frication: noise in front of the constriction (its EQ and place
         wantFric = vox::ph::kFricMix[cur.ph];  // stay after it ends, so it can fade)
         fricCm = phone->fricCm * length / vox::ph::kRefLength;
