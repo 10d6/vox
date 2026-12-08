@@ -236,9 +236,16 @@ class Tract {
   void setVelum(float areaCm2) { velum_ = std::max(0.f, areaCm2); }
   void setLosses(float perSection) { damp_ = 1.f - perSection; }
   void setGlottalReflection(float r) { glotR_ = r; }
-  // Narrowing at a constriction for noise injection is left for the fricative pass.
+  // Where frication noise enters (step()'s `fric`): the junction `cm` from the lips, just in front
+  // of a fricative's constriction (docs/fricatives.md).
+  void setFricationAt(float cmFromLips) {
+    const float real = n_ * tubeFrac_;  // sections inside the real tract (the rest is end correction)
+    const float lengthCm = real * kSpeedOfSound / fs_;
+    fricJ_ = std::clamp(int(std::lround((1.f - cmFromLips / lengthCm) * real)), 1, std::max(1, n_ - 1));
+  }
 
-  float step(float in) {
+  // `in`: glottal flow; `fric`: a pressure source at the frication junction (setFricationAt).
+  float step(float in, float fric = 0.f) {
     // areas glide, and reflection coefficients are recomputed, every kCoefEvery samples
     if (--coefCount_ <= 0) {
       coefCount_ = kCoefEvery;
@@ -270,6 +277,8 @@ class Tract {
       nRin_ = 0.f;
     }
     scatter(v + 1, n_);
+    // frication: a series pressure source between sections j-1 and j (+p/2 forward, -p/2 back)
+    if (fric != 0.f) { Rn[fricJ_] += 0.5f * d * fric; Ln[fricJ_ - 1] -= 0.5f * d * fric; }
     // glottis end: partly reflecting, source injected
     Rn[0] = d * (glotR_ * L[0] + in / A_[0]);  // glottal flow enters as a pressure wave rho c U / A
     // lip end
@@ -309,7 +318,7 @@ class Tract {
     return std::max(0.05f, a[k] + fr * (a[k2] - a[k]));
   }
   float fs_ = 96000.f, tubeFrac_ = 1.f;
-  int n_ = 0, velumIdx_ = 1, noseN_ = 32;
+  int n_ = 0, velumIdx_ = 1, noseN_ = 32, fricJ_ = 1;
   float A_[kMax] = {}, target_[kMax] = {};
   float bufR_[2][kMax] = {}, bufL_[2][kMax] = {};
   float* R_ = bufR_[0]; float* L_ = bufL_[0]; float* Rn_ = bufR_[1]; float* Ln_ = bufL_[1];
@@ -374,6 +383,43 @@ constexpr float kSlowHz = 0.4f, kFastHz = 4.f, kAmpHz = 1.f, kRdHz = 0.7f;
 // at variation 1: pitch (cents RMS) from the slow and fast processes, loudness (dB RMS), Rd (RMS)
 constexpr float kSlowCents = 6.f, kFastCents = 9.f, kAmpDb = 1.f, kRdVar = 0.08f;
 }  // namespace noise
+
+// Frication (docs/fricatives.md): white noise through a seven-band EQ (a low shelf, five peaks and
+// a high shelf, with gains per fricative fitted to LibriSpeech's spectra by vox_phonemes), entering
+// the tube in front of the constriction, so the cavity ahead of it adds the place's resonance. In a
+// voiced fricative it pulses with the glottis (kVoicedDip of it while the glottis is closed).
+namespace fric {
+constexpr int kBands = 7;
+enum Shape : uint8_t { LowShelf, Peak, HighShelf };
+constexpr float kHz[kBands] = {400.f, 800.f, 1600.f, 2500.f, 3500.f, 5000.f, 7000.f};
+constexpr Shape kShape[kBands] = {LowShelf, Peak, Peak, Peak, Peak, Peak, HighShelf};
+constexpr float kQ = 1.4f;         // peaks: about 1 octave wide
+constexpr float kLevel = 0.002f;   // noise scale, so voiceless fricatives' gains sit near 0 dB [T]
+constexpr float kVoicedDip = 0.6f;
+// The turbulence source itself is weak at low frequencies (its spectrum rises ~6 dB/octave up to a
+// broad maximum; Stevens 1998, ch. 8): a first-order high-pass before the EQ.
+constexpr float kSourceHpHz = 2000.f;
+// RBJ cookbook biquad (b0 b1 b2 a1 a2, normalised) for band k at `db` dB, sample rate fs
+inline void design(int k, float db, float fs, float* c) {
+  const double A = std::pow(10.0, db / 40.0), w = 2 * 3.14159265358979323846 * kHz[k] / fs;
+  const double cw = std::cos(w), sw = std::sin(w);
+  double b0, b1, b2, a0, a1, a2;
+  if (kShape[k] == Peak) {
+    const double al = sw / (2 * kQ);
+    b0 = 1 + al * A; b1 = -2 * cw; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cw; a2 = 1 - al / A;
+  } else {
+    const double al = sw / 2 * std::sqrt(2.0), sA = 2 * std::sqrt(A) * al;  // shelf slope 1
+    if (kShape[k] == LowShelf) {
+      b0 = A * ((A + 1) - (A - 1) * cw + sA); b1 = 2 * A * ((A - 1) - (A + 1) * cw); b2 = A * ((A + 1) - (A - 1) * cw - sA);
+      a0 = (A + 1) + (A - 1) * cw + sA; a1 = -2 * ((A - 1) + (A + 1) * cw); a2 = (A + 1) + (A - 1) * cw - sA;
+    } else {
+      b0 = A * ((A + 1) + (A - 1) * cw + sA); b1 = -2 * A * ((A - 1) + (A + 1) * cw); b2 = A * ((A + 1) + (A - 1) * cw - sA);
+      a0 = (A + 1) - (A - 1) * cw + sA; a1 = 2 * ((A - 1) - (A + 1) * cw); a2 = (A + 1) - (A - 1) * cw - sA;
+    }
+  }
+  c[0] = float(b0 / a0); c[1] = float(b1 / a0); c[2] = float(b2 / a0); c[3] = float(a1 / a0); c[4] = float(a2 / a0);
+}
+}  // namespace fric
 // ---------------------------------------------------------------------------------------------
 struct VoiceParams {
   float f0 = 220.f;           // Hz, before vibrato
@@ -391,6 +437,9 @@ struct VoiceParams {
   float gain = 1.f;
   float voicing = 1.f;        // 0..1: level of the voiced pulse alone (breath noise is separate);
                               // ramped across each render call, for onsets
+  float fric = 0.f;           // frication level (0: none); ramped across each render call
+  float fricCm = 1.f;         // where it enters: cm from the lips
+  float fricEqDb[fric::kBands] = {};  // its spectrum
 };
 
 class Singer {
@@ -399,6 +448,7 @@ class Singer {
     fsOut_ = outRate; fsIn_ = 2.f * outRate;
     src_.prepare(fsIn_); src_.setRng(seed * 2654435761u); tract_.prepare(fsIn_); tract_.snap();
     rng_.s = seed * 40503u + 7u;
+    fricRng_.s = seed * 69069u + 12345u;  // its own: drawing frication noise mustn't shift the other randomness
     vibPhase_ = rng_.uni() * kPi;
     for (float& w : wander_) w = rng_.gauss();
     dc_ = 0.f; dcIn_ = 0.f; noiseLow_ = noiseLp1_ = noiseLp2_ = 0.f;
@@ -408,6 +458,10 @@ class Singer {
     ampWander_ = 1.f;
     vibAge_ = 0.f; wanderRate_ = rng_.gauss(); wanderDepth_ = rng_.gauss(); duckAge_ = 1e3f;
     voicingNow_ = 0.f; voicingStep_ = 0.f;
+    fricNow_ = 0.f; fricStep_ = 0.f; fricHpX_ = fricHpY_ = 0.f;
+    fricHpA_ = 1.f / (1.f + 2.f * 3.14159265f * fric::kSourceHpHz / fsIn_);
+    for (auto& z : fricZ_) z[0] = z[1] = 0.f;
+    for (int k = 0; k < fric::kBands; ++k) { eqDb_[k] = 0.f; fric::design(k, 0.f, fsIn_, fricC_[k]); }
   }
   // A note starts (not a legato change): vibrato depth ramps up again from here.
   void noteOn() { vibAge_ = 0.f; duckAge_ = 1e3f; }
@@ -422,11 +476,17 @@ class Singer {
     tract_.setVelum(p.velum); tract_.setLosses(p.losses);
     // breathy voices (Rd above ~1.2) don't close fully between pulses
     glottalLeak_ = std::clamp((p.rd - 1.2f) / 1.5f, 0.f, 1.f);
+    tract_.setFricationAt(p.fricCm);
+    for (int k = 0; k < fric::kBands; ++k)
+      if (std::fabs(p.fricEqDb[k] - eqDb_[k]) > 0.01f) { eqDb_[k] = p.fricEqDb[k]; fric::design(k, eqDb_[k], fsIn_, fricC_[k]); }
   }
   // Render `n` samples at the output rate, adding into out.
   void render(float* out, int n) {
     const float dtOut = 1.f / fsOut_;
     voicingStep_ = n > 0 ? (std::clamp(p_.voicing, 0.f, 1.f) - voicingNow_) / float(2 * n) : 0.f;
+    const float fricWant = std::max(0.f, p_.fric) * fric::kLevel;
+    fricStep_ = n > 0 ? (fricWant - fricNow_) / float(2 * n) : 0.f;
+    const bool fricating = fricWant > 0.f || fricNow_ > 0.f;
     for (int k = 0; k < n; ++k) {
       // pitch modulation at a control rate of fs/16 (3 kHz at 48 kHz): plenty for vibrato
       if (--modCount_ <= 0) {
@@ -481,24 +541,41 @@ class Singer {
         noiseLp2_ += kNoiseLp_ * (noiseLp1_ - noiseLp2_);
         const float gate = noise::kClosedShare + (1.f - noise::kClosedShare) * opening;
         const float asp = noiseLp2_ * p_.breath * gate * noise::kLevel;
-        y[s] = tract_.step(0.02f * (g + asp));  // ~ -20 dBFS for an open vowel at mid pitch
+        float fr = 0.f;
+        if (fricating) {  // frication noise through its EQ (transposed direct form II)
+          fricNow_ = std::max(0.f, fricNow_ + fricStep_);
+          const float w = fricRng_.uni() + fricRng_.uni() - 1.f;
+          float x = fricHpA_ * (fricHpY_ + w - fricHpX_);  // first-order high-pass
+          fricHpX_ = w; fricHpY_ = x;
+          for (int b = 0; b < fric::kBands; ++b) {
+            const float* c = fricC_[b]; float* z = fricZ_[b];
+            const float yb = c[0] * x + z[0];
+            z[0] = c[1] * x - c[3] * yb + z[1];
+            z[1] = c[2] * x - c[4] * yb;
+            x = yb;
+          }
+          fr = x * fricNow_ * (1.f - fric::kVoicedDip * voicingNow_ * (1.f - src_.opening()));
+        }
+        y[s] = tract_.step(0.02f * (g + asp), fr);  // ~ -20 dBFS for an open vowel at mid pitch
       }
       float v = dec_.process(y[0], y[1]);
       // DC block
       const float o = v - dcIn_ + 0.995f * dc_; dcIn_ = v; dc_ = o;
       out[k] += o * p_.gain * ampWander_;
     }
+    if (fricWant == 0.f) fricNow_ = 0.f;  // the ramp ends at zero exactly, so the noise stops
   }
  private:
   static constexpr int kModEvery = 16;
   int modCount_ = 0;
   float fsOut_ = 48000.f, fsIn_ = 96000.f;
-  LFSource src_; Tract tract_; Decimator2 dec_; Rng rng_;
+  LFSource src_; Tract tract_; Decimator2 dec_; Rng rng_, fricRng_;
   VoiceParams p_;
   float vibPhase_ = 0.f, wander_[4] = {0, 0, 0, 0}, ampWander_ = 1.f, dc_ = 0.f, dcIn_ = 0.f;
   float noiseLow_ = 0.f, noiseLp1_ = 0.f, noiseLp2_ = 0.f, kNoiseHp_ = 0.02f, kNoiseLp_ = 0.2f;
   float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f, duckAge_ = 1e3f;
   float voicingNow_ = 1.f, voicingStep_ = 0.f, glottalLeak_ = 0.f;
+  float fricNow_ = 0.f, fricStep_ = 0.f, fricHpA_ = 1.f, fricHpX_ = 0.f, fricHpY_ = 0.f, eqDb_[fric::kBands] = {}, fricC_[fric::kBands][5] = {}, fricZ_[fric::kBands][2] = {};
 };
 
 }  // namespace vox

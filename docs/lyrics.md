@@ -35,6 +35,7 @@ Typing a lyric switches **Lyrics** on and goes back to the first syllable.
 | Lyrics (`lyric.on`) | Off: the Vowel panel sets the vowel, as before M3. |
 | Next syllable on (`lyric.advance`) | **Every note**: each note-on takes the next syllable. **Detached notes**: a note played while another key is held keeps the current syllable, so a slurred run is a melisma; only notes from silence move on. |
 | Consonant length (`lyric.consonants`) | Scales every consonant (0.5–3×). Longer is clearer in a big room or a busy mix. |
+| Consonant level (`lyric.diction`) | The noisy consonants (s, z, f, t, k, h…) above speech's level, −6 to +12 dB (default +6). Sonorants (m n l r w y) aren't changed. |
 | Restart on play (`lyric.restart`) | The host's transport starting goes back to the first syllable. |
 
 Notes struck within 40 ms of each other (a chord) share one syllable. After the last syllable the
@@ -51,8 +52,16 @@ A syllable is sung in three parts:
    the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
    (`ampEnv` off).
 
-In legato (overlapping notes, voice mode Legato), the previous syllable's coda and the new onset
-run together at 70 % of their length, and the vowel moves with the legato pitch glide.
+**One singer.** The lyric is one line, whatever the voice mode:
+
+- In voice mode Legato, an overlapping note sings the previous syllable's coda (full length) and
+  then the new onset (also full length), while the vowel moves with the legato pitch glide.
+- In Poly, an overlapping note with a new syllable takes the line over: the voice that was singing
+  ends its syllable at once (its coda, as if released) and the new voice starts after it (up to
+  350 ms later), so the end of "lost" isn't buried under "but". With Detached notes, an overlapping
+  note continues the same vowel on the new voice and the old one fades in 40 ms without its coda,
+  which comes at the end of the melisma. Chord notes (within 40 ms) still share a syllable and
+  sound together.
 
 ## How phonemes are made
 
@@ -63,17 +72,18 @@ All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target f
 - **Diphthongs** AW AY EY OW OY: two vowel-map points.
 - **Nasals** M N NG: an oral closure at the lips, alveolar ridge or velum (scaled with the tract
   length), velum open 1.2 cm².
-- **L**: a 0.2 cm² narrowing at the alveolar ridge. **R**: a glide to /ɝ/ with lips at 0.6 (F3
-  falls to ~0.7 of the vowel's, research §8a). **W**: /u/ with lips at 0.45. **Y**: /i/ with a
+- **L**: a 0.2 cm² narrowing at the alveolar ridge. **R**: a glide to /ɝ/ with lips at 0.85 (F1
+  and F2 as LibriSpeech's; F3 falls to 0.66 of the vowels', research §8a: 0.70). **W**: /u/ with lips at 0.45. **Y**: /i/ with a
   0.3 cm² palatal narrowing.
 - **HH**: breath noise through the next vowel's shape, voicing off.
-- **Stops, fricatives, affricates** are stand-ins in M3a: a closure or narrowing at the right
-  place, voiced ones with a murmur, voiceless ones with breath noise from the glottis (and a short
-  aspiration after a voiceless stop). They time and place the words correctly but don't yet sound
-  like /s/ or /t/. M3b makes fricatives real noise at the constriction; M3c gives stops a pressure
-  build-up and burst.
+- **Fricatives** F V TH DH S Z SH ZH (M3b): frication noise entering the tube in front of a
+  narrowing, shaped to LibriSpeech's spectra; voiced ones add weak, low voicing. See
+  [`fricatives.md`](fricatives.md).
+- **Stops and affricates' closures** are still stand-ins: a closure at the right place, voiced ones
+  with a murmur, voiceless ones followed by a short aspiration (breath noise from the glottis).
+  An affricate's release is its real fricative. M3c gives stops a pressure build-up and burst.
 
-Each consonant's level relative to the vowels is calibrated to LibriSpeech (research
+Each consonant's level relative to the vowels (and each fricative's spectrum) is calibrated to LibriSpeech (research
 `data/voice_measurements/librispeech_*`, CC BY 4.0): `tools/calibrate_phonemes.cpp` measures the
 tract for each phoneme and writes the gains to `src/dsp/phoneme_levels.h`
 (`vox_phonemes --write src/dsp/phoneme_levels.h`; CI runs `--check`). Voiced closures sit 20 dB

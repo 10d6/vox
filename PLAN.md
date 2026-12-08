@@ -80,15 +80,17 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 
 ### M3: Words (chosen next after M2)
 Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
-- **M3a — lyrics and the voiced phonemes** (this PR): the Lyrics panel (CMUdict, 2-clause BSD,
+- **M3a — lyrics and the voiced phonemes** (PR #8): the Lyrics panel (CMUdict, 2-clause BSD,
   embedded; letter-to-sound fallback; maximal-onset syllables; `[phonemes]` and `_`), the lyric
   in custom state, syllables per note (chords share one, melismas in "Detached notes" mode,
   restart with the transport), onset/nucleus/coda timing with diphthong glides at release and
   codas after it (the voice applies its own envelope), vowels, diphthongs, /m n ŋ l r w j h/,
   consonant levels calibrated to LibriSpeech (`phoneme_levels.h`). Stops, fricatives and
   affricates are placed and timed but are stand-ins.
-- **M3b — fricatives**: noise at the constriction, shaped by the LibriSpeech band templates;
-  /r/ refinement.
+- **M3b — fricatives** (PR #9): frication noise entering the tube in front of the constriction,
+  its EQ fitted to the LibriSpeech band templates (`vox_phonemes`); voiced fricatives with weak, low
+  voicing; /r/'s lips set for LibriSpeech's F1–F2. Details and known limits (women's /s/ peak low,
+  /v ð/ noisy): [`docs/fricatives.md`](docs/fricatives.md).
 - **M3c — plosives**: closure pressure and burst; anticipation (consonants before the beat) where
   the notes are known in advance (sequenced playback).
 - Alongside: the source–tract interaction experiment, with before/after renders.

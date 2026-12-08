@@ -1,0 +1,110 @@
+{
+ "patch": {
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "poly legato with lyrics",
+  "params": {
+   "lyric.on": 1,
+   "lyric.advance": 1
+  },
+  "custom": {
+   "lyric": {
+    "text": "lost but was blind home",
+    "syllables": [
+     {
+      "p": "L AO1 S T",
+      "t": "lost"
+     },
+     {
+      "p": "B AH1 T",
+      "t": "but"
+     },
+     {
+      "p": "W AA1 Z",
+      "t": "was"
+     },
+     {
+      "p": "B L AY1 N D",
+      "t": "blind"
+     },
+     {
+      "p": "HH OW1 M",
+      "t": "home"
+     }
+    ]
+   }
+  }
+ },
+ "length": 5.8,
+ "events": [
+  {
+   "t": 0.2,
+   "on": 62,
+   "vel": 90
+  },
+  {
+   "t": 0.9,
+   "on": 67,
+   "vel": 90
+  },
+  {
+   "t": 0.95,
+   "off": 62
+  },
+  {
+   "t": 1.6,
+   "on": 71,
+   "vel": 90
+  },
+  {
+   "t": 1.65,
+   "off": 67
+  },
+  {
+   "t": 2.3,
+   "on": 69,
+   "vel": 90
+  },
+  {
+   "t": 2.35,
+   "off": 71
+  },
+  {
+   "t": 3,
+   "on": 62,
+   "vel": 90
+  },
+  {
+   "t": 3.05,
+   "off": 69
+  },
+  {
+   "t": 3.5,
+   "on": 64,
+   "vel": 90
+  },
+  {
+   "t": 3.55,
+   "off": 62
+  },
+  {
+   "t": 4,
+   "on": 66,
+   "vel": 90
+  },
+  {
+   "t": 4.05,
+   "off": 64
+  },
+  {
+   "t": 4.6,
+   "off": 66
+  }
+ ],
+ "expect": {
+  "soundBy": 0.35,
+  "silentAfter": 5.5,
+  "peakBelow": -3
+ }
+}
