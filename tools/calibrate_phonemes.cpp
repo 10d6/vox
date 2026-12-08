@@ -179,36 +179,39 @@ double rmsDb(const std::vector<float>& x) {
 
 // ---- templates ----------------------------------------------------------------------------------
 // LibriSpeech's template, extended to 8 and 10 kHz by continuing the 5-6.3 kHz slope (no rise;
-// at most 6 dB per band) [T]. Weights: 1, or 0.3 for bands 20 dB down (the floor of the recordings
-// as much as the fricative) and the two extended bands.
-struct Target { float db[kNb]; float w[kNb]; };
+// at most 6 dB per band) [T], weighted 0.3. Bands 20 dB or more below the peak are ceilings: as
+// much the recordings' floor as the fricative, so the model may be quieter there but not louder
+// (a low rumble under /s/ makes it sound like /h/).
+struct Target { float db[kNb]; float w[kNb]; bool ceiling[kNb]; };
 Target target(const char* phone, char sex) {
   Target t{};
   for (const auto& e : ls::kFricatives)
     if (std::strcmp(e.phone, phone) == 0 && e.sex == sex) {
-      for (int b = 0; b < ls::kBands; ++b) { t.db[b] = e.db[b]; t.w[b] = e.db[b] >= -20.f ? 1.f : 0.3f; }
+      for (int b = 0; b < ls::kBands; ++b) { t.db[b] = e.db[b]; t.w[b] = 1.f; t.ceiling[b] = e.db[b] < -20.f; }
       const float slope = std::clamp(e.db[ls::kBands - 1] - e.db[ls::kBands - 2], -6.f, 0.f);
       for (int b = ls::kBands; b < kNb; ++b) { t.db[b] = e.db[ls::kBands - 1] + slope * float(b - ls::kBands + 1); t.w[b] = 0.3f; }
     }
   return t;
 }
 
-// Weighted RMS error (dB) of a band spectrum against a target, after the best level offset.
+// Weighted RMS error (dB) of a band spectrum against a target, after the best level offset (set
+// by the bands that aren't ceilings; a ceiling band counts only where the model is above it).
 double fitError(const std::vector<double>& pw, const Target& t, bool all = true) {
+  auto weight = [&](int b) { return all ? double(t.w[b]) : (b < ls::kBands ? 1.0 : 0.0); };
   double sw = 0, swr = 0;
   std::vector<double> r(kNb);
   for (int b = 0; b < kNb; ++b) {
-    const double w = all ? t.w[b] : (b < ls::kBands ? 1.0 : 0.0);
     r[size_t(b)] = t.db[b] - 10 * std::log10(pw[size_t(b)]);
-    sw += w; swr += w * r[size_t(b)];
+    if (!t.ceiling[b]) { sw += weight(b); swr += weight(b) * r[size_t(b)]; }
   }
   const double off = swr / sw;
-  double e = 0;
+  double e = 0, n = 0;
   for (int b = 0; b < kNb; ++b) {
-    const double w = all ? t.w[b] : (b < ls::kBands ? 1.0 : 0.0);
-    e += w * (r[size_t(b)] - off) * (r[size_t(b)] - off);
+    const double d = r[size_t(b)] - off;  // > 0: the model is below the target
+    n += weight(b);
+    if (!t.ceiling[b] || d < 0) e += weight(b) * d * d;
   }
-  return std::sqrt(e / sw);
+  return std::sqrt(e / n);
 }
 
 // ---- 1. voiceless EQ --------------------------------------------------------------------------
@@ -258,6 +261,10 @@ EqFit fitEq(uint8_t id) {
 }
 
 // ---- 2. voiced fricatives: noise against voicing -------------------------------------------
+// Read speech half-devoices them (LibriSpeech's voiced fraction: /z/ 0.38, /ʒ/ 0.62, /ð/ 0.67,
+// /v/ 0.91), so its templates have weak voicing; singers keep them voiced (the pitch carries
+// through them). The voicing bands (up to 500 Hz) of the target are raised this much [T].
+constexpr float kSungVoicingDb = 10.f;
 float fitMix(uint8_t id, const float* eq, double* err) {
   const auto& c = ph::kPhones[id];
   std::vector<double> pv[2], pn[2];
@@ -274,6 +281,8 @@ float fitMix(uint8_t id, const float* eq, double* err) {
         for (int b = 0; b < kNb; ++b) { pv[g][size_t(b)] += bv[size_t(b)]; pn[g][size_t(b)] += std::max(bt[size_t(b)] - bv[size_t(b)], 1e-3 * bt[size_t(b)]); }
       }
     tg[g] = target(c.arpa, kSex[g]);
+    for (int b = 0; b < kNb; ++b)
+      if (bandHz(b) <= 500.f) { tg[g].db[b] += kSungVoicingDb; tg[g].ceiling[b] = false; }
   }
   float bestDb = 0.f;
   double best = 1e30;

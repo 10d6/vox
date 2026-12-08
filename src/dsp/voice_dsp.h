@@ -396,6 +396,9 @@ constexpr Shape kShape[kBands] = {LowShelf, Peak, Peak, Peak, Peak, Peak, HighSh
 constexpr float kQ = 1.4f;         // peaks: about 1 octave wide
 constexpr float kLevel = 0.002f;   // noise scale, so voiceless fricatives' gains sit near 0 dB [T]
 constexpr float kVoicedDip = 0.6f;
+// The turbulence source itself is weak at low frequencies (its spectrum rises ~6 dB/octave up to a
+// broad maximum; Stevens 1998, ch. 8): a first-order high-pass before the EQ.
+constexpr float kSourceHpHz = 2000.f;
 // RBJ cookbook biquad (b0 b1 b2 a1 a2, normalised) for band k at `db` dB, sample rate fs
 inline void design(int k, float db, float fs, float* c) {
   const double A = std::pow(10.0, db / 40.0), w = 2 * 3.14159265358979323846 * kHz[k] / fs;
@@ -455,7 +458,8 @@ class Singer {
     ampWander_ = 1.f;
     vibAge_ = 0.f; wanderRate_ = rng_.gauss(); wanderDepth_ = rng_.gauss(); duckAge_ = 1e3f;
     voicingNow_ = 0.f; voicingStep_ = 0.f;
-    fricNow_ = 0.f; fricStep_ = 0.f;
+    fricNow_ = 0.f; fricStep_ = 0.f; fricHpX_ = fricHpY_ = 0.f;
+    fricHpA_ = 1.f / (1.f + 2.f * 3.14159265f * fric::kSourceHpHz / fsIn_);
     for (auto& z : fricZ_) z[0] = z[1] = 0.f;
     for (int k = 0; k < fric::kBands; ++k) { eqDb_[k] = 0.f; fric::design(k, 0.f, fsIn_, fricC_[k]); }
   }
@@ -540,7 +544,9 @@ class Singer {
         float fr = 0.f;
         if (fricating) {  // frication noise through its EQ (transposed direct form II)
           fricNow_ = std::max(0.f, fricNow_ + fricStep_);
-          float x = fricRng_.uni() + fricRng_.uni() - 1.f;
+          const float w = fricRng_.uni() + fricRng_.uni() - 1.f;
+          float x = fricHpA_ * (fricHpY_ + w - fricHpX_);  // first-order high-pass
+          fricHpX_ = w; fricHpY_ = x;
           for (int b = 0; b < fric::kBands; ++b) {
             const float* c = fricC_[b]; float* z = fricZ_[b];
             const float yb = c[0] * x + z[0];
@@ -569,7 +575,7 @@ class Singer {
   float noiseLow_ = 0.f, noiseLp1_ = 0.f, noiseLp2_ = 0.f, kNoiseHp_ = 0.02f, kNoiseLp_ = 0.2f;
   float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f, duckAge_ = 1e3f;
   float voicingNow_ = 1.f, voicingStep_ = 0.f, glottalLeak_ = 0.f;
-  float fricNow_ = 0.f, fricStep_ = 0.f, eqDb_[fric::kBands] = {}, fricC_[fric::kBands][5] = {}, fricZ_[fric::kBands][2] = {};
+  float fricNow_ = 0.f, fricStep_ = 0.f, fricHpA_ = 1.f, fricHpX_ = 0.f, fricHpY_ = 0.f, eqDb_[fric::kBands] = {}, fricC_[fric::kBands][5] = {}, fricZ_[fric::kBands][2] = {};
 };
 
 }  // namespace vox

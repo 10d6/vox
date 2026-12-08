@@ -114,10 +114,12 @@ struct VoxVoice : Voice {
   bool released = false, fading = false, finished = false;
   float amp = 0.f, heldAmp = 0.f, fadeAge = 0.f;
   float velumNow = 0.f, voicingNow = 1.f, noiseNow = 0.f, phGainDb = 0.f;
-  float fricNow = 0.f, fricRdNow = 0.f, fricCm = 1.f, fricEq[vox::fric::kBands] = {};
+  float fricNow = 0.f, fricRdNow = 0.f, phGainPrevDb = 0.f, fricCm = 1.f, fricEq[vox::fric::kBands] = {};
   vox::Singer singer;
   float sr = 48000.f;
   bool fresh = true;          // configure the tract at the next render (a note from silence)
+  bool snapPhone = false;     // ...and start in the first phoneme's state, not gliding from a vowel
+  bool quickFirst = false;    // after a release: the articulators are already in place (5 ms glide)
   bool chooseRegister = true; // pick chest or head at the next render (false: keep, with hysteresis)
   float length = -1.f;
   float back = -1.f, close = -1.f;               // the vowel the tract was last given
@@ -307,7 +309,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     haveLast = false;
     amp = 0.f;
     velumNow = 0.f; voicingNow = 1.f; noiseNow = 0.f; phGainDb = 0.f;
-    fricNow = 0.f; fricRdNow = 0.f;
+    fricNow = 0.f; fricRdNow = 0.f; phGainPrevDb = 0.f;
     prevSyl = vox::Syllable{};
     sylIndex = -1;
     loadSyllable(idx);
@@ -324,7 +326,10 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
       const int prevIndex = sylIndex;
       loadSyllable(idx);
       nSegs = segIdx = 0;
-      const float k = synth.consonantScale * kLegatoConsonants;
+      // after a release (a detached note on a voice still fading) the onset is a word's start, as from
+      // silence: full length, starting in its own state; in legato it runs on from the vowel, shorter
+      const float k = synth.consonantScale * (wasReleased ? 1.f : kLegatoConsonants);
+      if (wasReleased) { snapPhone = true; quickFirst = syl.nOnset > 0; }
       if (prevIndex >= 0 && !wasReleased)
         for (int i = 0; i < prevSyl.nCoda; ++i) addConsonant(prevSyl.coda[i], k, true);
       for (int i = 0; i < syl.nOnset; ++i) addConsonant(syl.onset[i], k, false);
@@ -408,6 +413,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     gainValid = false;
     rawPower = 0.f;
     fresh = false;
+    snapPhone = true;
   }
   const float f0 = static_cast<float>(ctx.pitchHz());  // the note's pitch: tract, tuning and level use it
   const float dt = float(out.frames) / sr;
@@ -500,6 +506,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     } else if (sylIndex >= 0 && segIdx > 0) {
       ms = kVowelFromConsonant;
     }
+    if (quickFirst) { ms = 5.f; quickFirst = false; }
     tract.setGlide(ms);
     shaped.bend = -9.f;
   }
@@ -541,13 +548,19 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     }
   }
   const float* eqWant = vox::ph::kFricEqDb[consonant && phone->fricCm >= 0.f ? cur.ph : 0];
-  auto follow = [&](float& v, float want, float ms) { v += (1.f - std::exp(-dt / (0.001f * ms))) * (want - v); };
+  // From silence there's nothing to glide from: a word-initial /s/ starts as /s/, not as a few ms of
+  // voiced vowel (which smears it into "uh-s").
+  const bool snap = snapPhone;
+  snapPhone = false;
+  auto follow = [&](float& v, float want, float ms) { v = snap ? want : v + (1.f - std::exp(-dt / (0.001f * ms))) * (want - v); };
   follow(voicingNow, wantVoicing, 8.f);
   follow(noiseNow, wantNoise, 8.f);
   follow(velumNow, wantVelum, 20.f);
   follow(phGainDb, wantGainDb, 10.f);
-  follow(fricNow, wantFric, 8.f);
-  if (wantFric == 0.f && fricNow < 1e-4f) fricNow = 0.f;  // -80 dB: off (exactly, the same on every platform)
+  // the frication is smoothed as it sounds (with the phoneme's gain): a /z/ is a lot of noise under
+  // a large cut, and smoothing the two apart lets the noise through before the cut (a spike)
+  follow(fricNow, wantFric * std::exp2(wantGainDb * (1.f / 6.0206f)), 8.f);
+  if (wantFric == 0.f && fricNow < 1e-5f) fricNow = 0.f;  // -100 dB: off (exactly, the same on every platform)
   follow(fricRdNow, wantFricRd, 8.f);
   if (wantFric > 0.f)
     for (int k = 0; k < vox::fric::kBands; ++k) follow(fricEq[k], eqWant[k], 8.f);
@@ -589,7 +602,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   p.vibIrregular = ctx.get(synth.vibIrregular);
   p.variation = ctx.get(synth.variation);
   p.velum = ctx.get(synth.nasal) + velumNow;
-  p.fric = fricNow;
+  p.fric = fricNow * std::exp2(-phGainDb * (1.f / 6.0206f));  // the gain below puts phGainDb back
   p.fricCm = fricCm;
   std::copy(fricEq, fricEq + vox::fric::kBands, p.fricEqDb);
   p.gain = 1.f;
@@ -606,11 +619,13 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   const float rdLevel = std::clamp(p.rd - onsetRd - fricRdNow, 0.3f, 2.7f);
   const float excessDb = rawPower > 0.f ? 10.f * std::log10(rawPower) - vox::rawLevelDb(f0, rdLevel, vw, gw, 0.f) - kGuardFreeDb : 0.f;
   const float guardDb = (1.f - kGuardKeep) * std::max(0.f, excessDb);
-  const float wantDb = target - vox::rawLevelDb(f0, rdLevel, vw, gw, kVowelKeep) - guardDb + ctx.get(synth.outGain) + phGainDb;
+  // (the phoneme gain is applied apart from this smoothing, exactly as p.fric expects it)
+  const float wantDb = target - vox::rawLevelDb(f0, rdLevel, vw, gw, kVowelKeep) - guardDb + ctx.get(synth.outGain);
   // smoothed (10 ms) on top of the per-block ramp: the estimate can move in steps
   const float newGainDb = gainValid ? gainDb + (1.f - std::exp(-float(out.frames) / (0.01f * sr))) * (wantDb - gainDb) : wantDb;
-  const float g0 = std::exp2((gainValid ? gainDb : newGainDb) * (1.f / 6.0206f));
-  const float g1 = std::exp2(newGainDb * (1.f / 6.0206f));
+  const float g0 = std::exp2(((gainValid ? gainDb : newGainDb) + (gainValid ? phGainPrevDb : phGainDb)) * (1.f / 6.0206f));
+  const float g1 = std::exp2((newGainDb + phGainDb) * (1.f / 6.0206f));
+  phGainPrevDb = phGainDb;
   gainDb = newGainDb;
   gainValid = true;
 
