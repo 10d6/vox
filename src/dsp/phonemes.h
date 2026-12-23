@@ -57,11 +57,14 @@ constexpr float P(int v, bool b) { return b ? kVowelInfo[v].back : kVowelInfo[v]
 #define VX(v) P(v, true), P(v, false)
 
 inline constexpr Phone kPhones[] = {
-    // vowels
-    {"AA", Kind::Vowel, VX(5)},
-    {"AE", Kind::Vowel, VX(4)},
+    // vowels. The map's points are Michigan speakers' (Hillenbrand 1995), whose /ae/ is raised and /aa/
+    // fronted: these two are where the transitions' speaker has them (tools/measure_vowels.py)
+    {"AA", Kind::Vowel, 0.76f, 0.12f},
+    {"AE", Kind::Vowel, 0.32f, 0.04f},
     {"AH", Kind::Vowel, VX(10)},
-    {"AX", Kind::Vowel, 0.6f, 0.5f},  // schwa (CMUdict's AH0)
+    // schwa (CMUdict's AH0): held on a note it opens to "uh", as singers do. (The middle of the map, where
+    // a spoken schwa belongs, is next to /er/ and sounded like it: F3 2140 Hz against 2900.)
+    {"AX", Kind::Vowel, VX(10)},
     {"AO", Kind::Vowel, VX(6)},
     {"EH", Kind::Vowel, VX(3)},
     {"ER", Kind::Vowel, VX(11)},

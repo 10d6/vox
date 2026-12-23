@@ -17,8 +17,11 @@ played from **measured speech**, because that's where words are recognised
 - **Bursts** are one frame long, so no noise frame is skipped or averaged with its neighbours.
 - **Word endings are projected.** Speech swallows final stops and fades towards a word's end. The picker
   prefers released endings and sets each final consonant's peak to a target under the held vowel
-  (t and k −12 dB, s −10 dB, m and n at least −7 dB [T]).
-- **Voice size:** the speaker's spectrum is stretched by tract length (14.6 cm assumed for her).
+  (t and k −9 dB, s −7 dB, m and n at least −4 dB [T]; 3 dB up from the first projected version).
+- **Final b, d, g, z, v stay voiced.** Before a pause her voice dies in them, so "found" ended with 80 ms of
+  hiss, like "fount". Their closure and soft release now come from her onsets ("foun-d(uh)").
+- **Held vowels** /aa/, /ae/ and the schwa: see [lyrics.md](lyrics.md).
+- **Voice size:** the speaker's spectrum is stretched by tract length (15.5 cm taken for her; her formants say 15.5–16.5, and 14.6 to 16.4 score alike).
 - **No unit for this vowel:** the same consonants from the nearest vowel. For a cluster that was never
   measured, the older gestures (docs/lyrics.md).
 - `lyric.consonants` scales the units' length; `lyric.diction` lifts their noise (0 dB, speech's balance,
@@ -31,7 +34,8 @@ Ten made-up everyday lines, sung legato in Poly and transcribed freely, words ri
 | | Whisper small | Whisper base |
 |---|---|---|
 | First version (193 units; endings covered 40 % of one-syllable words) | 39 % | 27 % |
-| **Now (682 units)** | **84 %** | **71 %** |
+| Projected endings (682 units) | 84 % | 71 % |
+| **Now: vowels, voiced endings (696 units)** | **96 %** | **95 %** |
 
 Rhyme test, 300 words on A3 (chance 17 %):
 
@@ -39,9 +43,10 @@ Rhyme test, 300 words on A3 (chance 17 %):
 |---|---|---|
 | Gestures only | 41 % | 38 % |
 | First version | 72 % | 82 % |
-| Now | 70 % | 80 % |
+| Projected endings | 70 % | 80 % |
+| Now | 71 % | not run |
 
-Endings alone score 57 % (first version 62 %) by wav2vec2: no better on isolated rhyme words, where
+Endings alone score 59 % (first version 62 %) by wav2vec2: no better on isolated rhyme words, where
 b/d/g, m/n and v/f are still confused. The gain is in ordinary words.
 
 ## Limits
@@ -49,7 +54,7 @@ b/d/g, m/n and v/f are still confused. The gain is in ordinary words.
 - **Confusable endings:** b, d and g, m and n, v and f.
 - **Timing:** onsets last 110–230 ms and endings up to about 450 ms after the key, so fast playing lags.
 - **Cost:** 2.2 MB of data; the page is 7.8 MB.
-- synthkit frees a voice after 50 ms of silence. None of the 97 stop endings tested is cut short.
+- synthkit frees a voice after 50 ms of silence. None of the 111 stop endings tested is cut short.
 
 ## Making the units
 

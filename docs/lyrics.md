@@ -72,8 +72,11 @@ instead of the consonants below: [`speech-edges.md`](speech-edges.md).
 
 All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target for the tract:
 
-- **Vowels** are points on the vowel map (the same map as the Vowel panel). AH0 is a schwa at
-  (0.6, 0.5).
+- **Vowels** are points on the vowel map (the same map as the Vowel panel). AH0, the schwa, opens to the
+  "uh" of "but" when held, as singers do; in the middle of the map it had /er/'s low third formant (2.1 kHz
+  against 2.9) and "the" sounded like "err". /ae/ and /aa/ sit where the transitions' speaker has them
+  (`tools/measure_vowels.py`): the map's own points are Michigan speakers', with /ae/ raised towards "bet"
+  and /aa/ fronted.
 - **Diphthongs** AW AY EY OW OY: two vowel-map points.
 - **Nasals** M N NG: an oral closure at the lips, alveolar ridge or velum (scaled with the tract
   length), velum open 1.2 cm².

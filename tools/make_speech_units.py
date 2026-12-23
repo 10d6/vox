@@ -16,9 +16,9 @@ import collections, multiprocessing, os, pickle, re, sys
 import numpy as np, pyworld as pw
 
 FP, B, LO, HI = 5.0, 48, 60.0, 16000.0
-TARGET = dict(S=-10, Z=-11, SH=-9, ZH=-11, CH=-10, JH=-11, T=-12, K=-12, P=-14, D=-13, G=-13, B=-13,
-              F=-17, TH=-18, V=-13, DH=-14, M=-7, N=-7, NG=-7, L=-5, R=-5)  # dB [T]
-MAX_LIFT = 18.0
+TARGET = dict(S=-7, Z=-8, SH=-6, ZH=-8, CH=-7, JH=-8, T=-9, K=-9, P=-11, D=-10, G=-10, B=-10,
+              F=-14, TH=-15, V=-10, DH=-11, M=-4, N=-4, NG=-4, L=-3, R=-3)  # dB [T]
+MAX_LIFT = 21.0
 VOICELESS = set("P T K F TH S SH CH HH".split())
 VOW = "AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW".split()
 DIPH = {"AW", "AY", "EY", "OW", "OY"}
@@ -117,13 +117,14 @@ def candidate(u, kind, t, k, vi, a0, e0, strict=True):
     V, N = V[i1:i2] - lev, N[i1:i2] - lev
     # power under the vowel's, and the lift of each final consonant to its target
     pw_ = played_db(V, N) - played_db(jv[None] - lev, np.full((1, B), -200.0))[0]
-    release = 0.0
+    release = 0.0; last = len(V)
     if kind == "C" and cons:
         lift = np.zeros(len(V))
         for i in cons:
             c0, c1 = fr(seg[k, i][0][0] / 100) - i1, fr(seg[k, i][0][1] / 100) - i1
             if i == cons[-1]: c1 = len(V)
             c0, c1 = max(0, c0), min(len(V), c1)
+            if i == cons[-1]: last = c0
             if c1 - c0 < 2: continue
             y = pw_[c0:c1]; at = 0
             if ph[i] in STOPS:  # after the closure's quietest point
@@ -139,7 +140,7 @@ def candidate(u, kind, t, k, vi, a0, e0, strict=True):
     if len(V) < 6 or len(V) > 110: return None
     tot = 10 * np.log10(10 ** ((V + src) / 10) + 10 ** (N / 10) + 1e-9)
     f = np.maximum(tot - tot.max(), -60)
-    return dict(V=V, N=N, f=f[:, 4:], lp=lp, join=jv - lev, pause=pause, release=release, word=u["words"][k])
+    return dict(V=V, N=N, f=f[:, 4:], lp=lp, join=jv - lev, pause=pause, release=release, last=last, word=u["words"][k])
 
 
 def dtw(a, b):
@@ -148,6 +149,37 @@ def dtw(a, b):
     for i in range(n):
         for k in range(m): C[i + 1, k + 1] = D[i, k] + min(C[i, k], C[i, k + 1], C[i + 1, k])
     return C[n, m] / (n + m)
+
+
+def voice_endings(units):
+    """Final voiced consonants, voiced. Before a pause speakers let the voice die in them ("found" ends
+    nearly as "fount"); singers keep it going and let a stop go into a short, soft vowel. The closure
+    and release of a final /b d g/ come from the same speaker's onset, before a schwa."""
+    onset = {t: c for k, t, c in units if k == "O"}
+    for kind, t, c in units:
+        if kind != "C" or not t[1]: continue
+        V, N, n, end = c["V"], c["N"], len(c["V"]), t[1][-1]
+        lev = lambda v, x: played_db(v, x) - played_db(c["join"][None], np.full((1, B), -200.0))[0]
+        if end in ("Z", "V", "DH"):
+            i0, i1 = c["last"], c["last"] + int(0.65 * (n - c["last"]))
+            for i in range(max(1, i0), i1):
+                if V[i].max() < -90: V[i] = V[i - 1] - 0.4
+        if end not in ("B", "D", "G"): continue
+        best = None  # the onset with room for a full release, the neutral vowels first
+        for v in ("AX", "AH", "IH", "EH"):
+            o = onset.get(((end,), v))
+            if o is None: continue
+            ol = played_db(o["V"], o["N"]) - played_db(o["join"][None], np.full((1, B), -200.0))[0]
+            low = np.where(ol[:max(3, int(len(ol) * 0.8))] < -11)[0]; r = int(low.max()) + 1 if len(low) else 3
+            if best is None or min(12, len(ol) - r) > min(12, len(best[1]) - best[2]): best = (o, ol, r)
+        if best is None: continue
+        o, ol, r = best; ov, on = o["V"], o["N"]
+        l = lev(V, N); q = next((i for i in range(min(c["last"] + 1, n), n) if l[i] < -14), min(c["last"] + 3, n))
+        a = max(0, r - 8); shut_v, shut_n = ov[a:r].copy(), on[a:r].copy()
+        shut_v += np.clip(-21 - (ol[a:r]), -14, 12)[:, None]  # the voice bar
+        k = min(14, len(ov) - r); g = TARGET[end] - ol[r:r + k].max() - np.r_[np.zeros(3), np.linspace(0, 24, max(1, k - 3))][:k]
+        c["V"] = np.concatenate([V[:q], shut_v, ov[r:r + k] + g[:, None]]); c["N"] = np.concatenate([N[:q], shut_n, on[r:r + k] + g[:, None]])
+        c["release"] = 0.0
 
 
 def choose(job):
@@ -177,6 +209,12 @@ def main():
             if not c: print("no usable candidate:", kind, t); continue
             units.append((kind, t, c))
             print(kind, t, f"{c['n']} candidates, from '{c['word']}', {len(c['V']) * 5} ms, release {c['release']:.0f}", flush=True)
+    pickle.dump(units, open("units_raw.pkl", "wb"))
+    write(units)
+
+
+def write(units):
+    voice_endings(units)
     # an ending whose last consonant stays swallowed gives way to the same consonants after another vowel
     best = collections.defaultdict(lambda: -99.0)
     for kind, t, c in units:
@@ -208,4 +246,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # with units_raw.pkl from an earlier run as a third argument, only the last steps are redone
+    write(pickle.load(open(sys.argv[3], "rb"))) if len(sys.argv) > 3 else main()

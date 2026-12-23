@@ -21,7 +21,7 @@ constexpr int kFft = 1024;
 constexpr int kVoicedTaps = 384, kNoiseTaps = 192;  // 8 ms and 4 ms at 48 kHz: noise needs less resolution
 constexpr float kFloorDb = -100.f;
 constexpr float kSpeakerF0 = 205.f;     // Hz: her median pitch
-constexpr float kSpeakerLength = 14.6f;  // cm: the measured speaker's tract, taken as an average woman's [T]
+constexpr float kSpeakerLength = 15.5f;  // cm: the measured speaker's tract. Her formants say 15.5-16.5 (tools/measure_vowels.py); 14.6 to 16.4 score alike [T]
 
 inline float mel(float hz) { return 1127.f * std::log(1.f + hz / 700.f); }
 inline float bandOf(float hz) {  // fractional band index of a frequency
