@@ -43,7 +43,7 @@ a few points either way is noise.
 - **Timing:** onsets last 110–230 ms and endings up to about 400 ms after the key, so fast playing lags.
 - **Final stops:** synthkit frees a voice after 50 ms of silence; long closures in quiet units are at risk.
 - **Cost:** the lyric hymn renders at 11× real time natively (17× before) and 9× in the browser. The
-  data is 766 KB, about 3 MB as source.
+  data is 766 KB, 2.2 MB as source.
 
 ## Making the units
 

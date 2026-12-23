@@ -10,7 +10,7 @@ public-domain-equivalent one (0BSD, MIT-0, Unlicense) or MIT**, with four
 conditions that no code licence can remove:
 
 1. **Attribution for CC BY 4.0 data.** Numbers derived from VocalSet, EMVD,
-   LibriSpeech, vocadito or Rosen et al. (2024) must be credited wherever they
+   LibriSpeech, vocadito, Hi-Fi TTS or Rosen et al. (2024) must be credited wherever they
    ship (a NOTICE file, the README and the plugin's about text). This does not
    constrain the code's licence. Since M2a Vox ships VocalSet-derived numbers;
    the credit is in [`NOTICE.md`](NOTICE.md). Still to do before a release: the
