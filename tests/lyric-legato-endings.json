@@ -1,0 +1,131 @@
+{
+ "patch": {
+  "format": 1,
+  "synth": "vox",
+  "name": "legato word endings",
+  "params": {
+   "lyric.on": 1,
+   "voiceMode": 2,
+   "reverb.mix": 0
+  },
+  "custom": {
+   "lyric": {
+    "text": "lost but was blind found now I see",
+    "syllables": [
+     {
+      "p": "L AO1 S T",
+      "t": "lost"
+     },
+     {
+      "p": "B AH1 T",
+      "t": "but"
+     },
+     {
+      "p": "W AA1 Z",
+      "t": "was"
+     },
+     {
+      "p": "B L AY1 N D",
+      "t": "blind"
+     },
+     {
+      "p": "F AW1 N D",
+      "t": "found"
+     },
+     {
+      "p": "N AW1",
+      "t": "now"
+     },
+     {
+      "p": "AY1",
+      "t": "I"
+     },
+     {
+      "p": "S IY1",
+      "t": "see"
+     }
+    ]
+   }
+  }
+ },
+ "length": 7.5,
+ "events": [
+  {
+   "t": 0.2,
+   "on": 62,
+   "vel": 90
+  },
+  {
+   "t": 0.87,
+   "off": 62
+  },
+  {
+   "t": 0.9,
+   "on": 67,
+   "vel": 90
+  },
+  {
+   "t": 1.6,
+   "on": 71,
+   "vel": 90
+  },
+  {
+   "t": 1.66,
+   "off": 67
+  },
+  {
+   "t": 2.27,
+   "off": 71
+  },
+  {
+   "t": 2.3,
+   "on": 69,
+   "vel": 90
+  },
+  {
+   "t": 3.0,
+   "on": 67,
+   "vel": 90
+  },
+  {
+   "t": 3.06,
+   "off": 69
+  },
+  {
+   "t": 3.67,
+   "off": 67
+  },
+  {
+   "t": 3.7,
+   "on": 64,
+   "vel": 90
+  },
+  {
+   "t": 4.4,
+   "on": 62,
+   "vel": 90
+  },
+  {
+   "t": 4.46,
+   "off": 64
+  },
+  {
+   "t": 5.07,
+   "off": 62
+  },
+  {
+   "t": 5.1,
+   "on": 60,
+   "vel": 90
+  },
+  {
+   "t": 5.86,
+   "off": 60
+  }
+ ],
+ "expect": {
+  "soundBy": 0.35,
+  "silentAfter": 7.0,
+  "peakBelow": -1
+ }
+}

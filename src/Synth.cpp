@@ -67,7 +67,6 @@ constexpr float kAspRd = 0.8f, kAspRdTime = 0.15f;               // breathy star
 
 // Lyrics (docs/lyrics.md) [T]
 constexpr float kChordWindow = 0.04f;      // s: notes starting this close together share a syllable
-  // consonants between legato notes are this much shorter
 constexpr float kDiphthongGlide = 0.12f;   // s: glide to a diphthong's second element at key-up
 constexpr float kMaxHandOverWait = 0.35f;  // s: the longest a new syllable waits for the last one's coda
 constexpr float kWaitWhenReleased = 0.04f; // s: ...once its own key is up (see release())
@@ -111,6 +110,7 @@ struct VoxVoice : Voice {
   struct Seg { uint8_t ph = vox::ph::kNoPhone; Role role = kNucleus; bool prev = false; bool hold = false; float dur = 0.f; };
   static constexpr int kMaxSegs = 24;
   void addConsonant(uint8_t id, float scale, bool prev);
+  void addGlide(const vox::Syllable& of, bool prev);
   void addNucleus();
   void loadSyllable(int index);
 
@@ -315,7 +315,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   // the voice singing the line ends its syllable first and this one starts after its coda. Chord
   // notes share a syllable and don't hand over.
   waitLeft = 0.f;
-  handedOver = quickFade = false;
+  handedOver = false;
   bool continueVowel = false;  // a melisma on a new voice: no onset
   if (idx >= 0) {
     VoxVoice* prev = synth.lead;
@@ -333,6 +333,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   const bool wasReleased = released;
   released = fading = finished = false;
   fadeAge = 0.f;
+  const bool wasQuickFade = quickFade;
+  quickFade = false;
   if (!s.sounding) {  // from silence: a new singer (its own vibrato phase, jitter stream), an onset
     singer.prepare(sr, rng().next());
     fresh = true;
@@ -354,21 +356,32 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     pendingChange = true;  // sounding already (legato, a retrigger or a steal): a pitch transition
     singer.legatoChange();
     if (idx != sylIndex || idx < 0 || wasReleased) {
-      // a new syllable (or the same one sung again after a release): the coda of the one before,
-      // then this one's onset, both shorter, then its vowel
+      // a new syllable (or the same one sung again after a release): the end of the one before (a
+      // diphthong's glide, the coda), then this one's onset, then its vowel
+      // A key lifted just before this one was pressed: the voice is still singing its word's end.
+      // Keep what's left of it (in poly another voice would finish it), as in legato.
+      Seg rest[kMaxSegs];
+      int nRest = 0;
+      if (wasReleased && !wasQuickFade && sylIndex >= 0)
+        for (int i = segIdx; i < nSegs && nRest < kMaxSegs / 2; ++i) {
+          rest[nRest] = segs[i];
+          rest[nRest].prev = true;
+          if (i == segIdx) rest[nRest].dur = std::max(0.f, segs[i].dur - segAge);
+          ++nRest;
+        }
       prevSyl = syl;
       const int prevIndex = sylIndex;
       loadSyllable(idx);
       nSegs = segIdx = 0;
-      // after a release (a detached note on a voice still fading) the onset is a word's start, as from
-      // silence: full length, starting in its own state; in legato it runs on from the vowel, shorter
-      // full length, as at a word's start: at 70 % (kLegatoConsonants) they were hard to hear in
-      // legato mode, where poly (one voice handing over to the next) kept them whole
+      // after the word's end has been sung (a detached note on a voice still fading) the onset is a
+      // word's start, as from silence: starting in its own state; otherwise it runs on from the coda
       const float k = synth.consonantScale;
-      const float kCoda = synth.consonantScale;
-      if (wasReleased) { snapPhone = true; quickFirst = syl.nOnset > 0; }
-      if (prevIndex >= 0 && !wasReleased)
-        for (int i = 0; i < prevSyl.nCoda; ++i) addConsonant(prevSyl.coda[i], kCoda, true);
+      if (wasReleased && nRest == 0) { snapPhone = true; quickFirst = syl.nOnset > 0; }
+      for (int i = 0; i < nRest; ++i) segs[nSegs++] = rest[i];
+      if (prevIndex >= 0 && !wasReleased) {
+        addGlide(prevSyl, true);
+        for (int i = 0; i < prevSyl.nCoda; ++i) addConsonant(prevSyl.coda[i], k, true);
+      }
       for (int i = 0; i < syl.nOnset; ++i) addConsonant(syl.onset[i], k, false);
       addNucleus();
     }
@@ -404,6 +417,13 @@ void VoxVoice::addConsonant(uint8_t id, float scale, bool prev) {
   } else {
     push(id, kConsonant, p.ms);
   }
+}
+
+// A diphthong's glide to its second element, at the end of its syllable (nothing for other vowels).
+void VoxVoice::addGlide(const vox::Syllable& of, bool prev) {
+  if (of.nucleus >= vox::ph::kCount || vox::ph::kPhones[of.nucleus].kind != vox::ph::Kind::Diphthong || nSegs >= kMaxSegs) return;
+  Seg& g = segs[nSegs++];
+  g.ph = of.nucleus; g.role = kSecond; g.prev = prev; g.hold = false; g.dur = kDiphthongGlide;
 }
 
 // The syllable's vowel, held until key-up. A syllable without a vowel holds its last consonant
@@ -445,16 +465,9 @@ void VoxVoice::release() {
   heldAmp = amp;
   for (int i = segIdx; i < nSegs; ++i)
     if (segs[i].hold) { segs[i].hold = false; segs[i].dur = i == segIdx ? std::max(segAge, kMinVowel) : kMinVowel; }
-  int n = nSegs = std::min(nSegs, kMaxSegs);
   if (sylIndex >= 0) {
-    if (syl.nucleus != vox::ph::kNoPhone && vox::ph::kPhones[syl.nucleus].kind == vox::ph::Kind::Diphthong && n < kMaxSegs) {
-      Seg& g = segs[n++];
-      g.ph = syl.nucleus; g.role = kSecond; g.prev = false; g.hold = false; g.dur = kDiphthongGlide;
-    }
-    nSegs = n;
+    addGlide(syl, false);
     for (int i = 0; i < syl.nCoda; ++i) addConsonant(syl.coda[i], synth.consonantScale, false);
-  } else {
-    nSegs = n;
   }
 }
 
@@ -545,7 +558,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   float b = ctx.get(synth.back), c = ctx.get(synth.close);
   if (sylIndex >= 0) {
     const vox::Syllable& base = cur.prev ? prevSyl : syl;
-    const bool second = cur.role == kSecond || (cur.role != kNucleus && released && segIdx > 0 && segs[segIdx - 1].role == kSecond);
+    // after a diphthong's glide, its syllable's coda stays on the second element
+    bool second = cur.role == kSecond;
+    for (int i = std::min(segIdx, nSegs) - 1; i >= 0 && !second && cur.role != kNucleus; --i)
+      second = segs[i].role == kSecond && segs[i].prev == cur.prev;
     const uint8_t nv = base.nucleus != vox::ph::kNoPhone ? base.nucleus : vox::ph::lookup("AX", 2);
     const auto& v = vox::ph::kPhones[nv];
     b = second && v.back2 >= 0.f ? v.back2 : v.back;
