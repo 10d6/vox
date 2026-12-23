@@ -44,7 +44,7 @@ imports something.
 | `lf_rd_source_table.csv` | Rd per dB of dynamics (M2a, via the research's derivation) | CC0 (model) | none | 2026-12-06 |
 | `vocalset_*` | in use (M2a): couplings to dynamics, vibrato defaults, level per octave; transitions (M2c) | CC BY 4.0 | credit "VocalSet (Wilkins et al., 2018)": done in `NOTICE.md` | 2026-12-06 |
 | `rosen2024_*` | breath pressure (M2) | CC BY 4.0 | credit "Rosen, Veillette & Nusbaum (2024)" | 2026-12-06 |
-| `librispeech_*` | in use (M3a): consonant levels (`src/dsp/phoneme_levels.h`) and formant checks; more in M3b/c | CC BY 4.0 | credit "LibriSpeech (Panayotov et al., 2015)": done in `NOTICE.md` | 2026-12-07 |
+| `librispeech_*` | in use: consonant levels (M3a) and fricative spectra (M3b, templates copied into `tools/librispeech_templates.h`), both in `src/dsp/phoneme_levels.h`; formant checks | CC BY 4.0 | credit "LibriSpeech (Panayotov et al., 2015)": done in `NOTICE.md` | 2026-12-07 |
 | `vocadito_*` | scoops and falls (M5) | CC BY 4.0 | credit "vocadito (Bittner et al., 2021)" | 2026-12-06 |
 | `emvd_*`, `distortion_subharmonics_*` | grit and distortion (M5) | CC BY 4.0 | credit EMVD (Tailleur et al., 2024) and VocalSet | 2026-12-06 |
 | CMUdict (cmusphinx/cmudict @ 7479086) | in use (M3a): lyric dictionary, embedded in `ui/custom.js` by `tools/make_dictionary.py` | BSD-2-Clause (CMU) | keep the notice with source and binaries: done in `ui/custom.js` and `NOTICE.md` | 2026-12-07 |

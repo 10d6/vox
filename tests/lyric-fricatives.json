@@ -1,0 +1,131 @@
+{
+ "patch": {
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "f",
+  "params": {
+   "lyric.on": 1,
+   "vib.depth": 0
+  },
+  "custom": {
+   "lyric": {
+    "text": "[S AA1] [Z AA1] [SH AA1] [ZH AA1] [F AA1] [V AA1] [TH AA1] [DH AA1]",
+    "syllables": [
+     {
+      "p": "S AA1",
+      "t": "saa"
+     },
+     {
+      "p": "Z AA1",
+      "t": "zaa"
+     },
+     {
+      "p": "SH AA1",
+      "t": "shaa"
+     },
+     {
+      "p": "ZH AA1",
+      "t": "zhaa"
+     },
+     {
+      "p": "F AA1",
+      "t": "faa"
+     },
+     {
+      "p": "V AA1",
+      "t": "vaa"
+     },
+     {
+      "p": "TH AA1",
+      "t": "thaa"
+     },
+     {
+      "p": "DH AA1",
+      "t": "dhaa"
+     }
+    ]
+   }
+  }
+ },
+ "length": 6.8,
+ "events": [
+  {
+   "t": 0.2,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 0.7,
+   "off": 57
+  },
+  {
+   "t": 0.9,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 1.4,
+   "off": 57
+  },
+  {
+   "t": 1.6,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 2.1,
+   "off": 57
+  },
+  {
+   "t": 2.3,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 2.8,
+   "off": 57
+  },
+  {
+   "t": 3,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 3.5,
+   "off": 57
+  },
+  {
+   "t": 3.7,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 4.2,
+   "off": 57
+  },
+  {
+   "t": 4.4,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 4.9,
+   "off": 57
+  },
+  {
+   "t": 5.1,
+   "on": 57,
+   "vel": 90
+  },
+  {
+   "t": 5.6,
+   "off": 57
+  }
+ ],
+ "expect": {
+  "soundBy": 0.4,
+  "silentAfter": 6.4,
+  "peakBelow": -3
+ }
+}

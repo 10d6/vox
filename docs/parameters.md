@@ -63,6 +63,7 @@ How the lyric is typed and sung: [`lyrics.md`](lyrics.md).
 | `lyric.on` | Lyrics | off/on | off | Sing the lyric, one syllable per note. Off: the Vowel controls choose the vowel. Typing a lyric switches it on. |
 | `lyric.advance` | Next syllable on | Every note, Detached notes | Every note | Detached notes: a note played while another is held keeps the syllable (melisma). |
 | `lyric.consonants` | Consonant length | 0.5–3 × | 1 | Scales every consonant's length. |
+| `lyric.diction` | Consonant level | −6…+12 dB | +6 dB | The noisy consonants (fricatives, stops, affricates, /h/) above speech's level re the vowels (0 dB: LibriSpeech's). Singers project them; at speech level a final /s/ is masked by the vowel before it. |
 | `lyric.restart` | Restart on play | off/on | on | Back to the first syllable when the host's transport starts. |
 
 ## Physical layer (M1)
