@@ -75,7 +75,8 @@ inline constexpr Phone kPhones[] = {
     // diphthongs: hold the first element, glide to the second at the note's end (research §2)
     {"AW", Kind::Diphthong, VX(5), VX(8)},
     {"AY", Kind::Diphthong, VX(5), VX(1)},
-    {"EY", Kind::Diphthong, VX(2), VX(1)},
+    // (/ey/ is held more open than the map's point, at about 580/2430 Hz as sung: there, at 466/2637, "grace" was heard as "grease")
+    {"EY", Kind::Diphthong, 0.14f, 0.32f, VX(1)},
     {"OW", Kind::Diphthong, VX(7), VX(8)},
     {"OY", Kind::Diphthong, VX(6), VX(1)},
     // nasals: oral closure, velum open (research §3.1; KB §3.4's hum used 1.2 cm^2)

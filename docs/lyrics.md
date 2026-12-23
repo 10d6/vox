@@ -52,6 +52,10 @@ A syllable is sung in three parts:
    the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
    (`ampEnv` off).
 
+**No clicks after a release.** A note that waited for the last word fades in over 10 ms, since its
+envelope's attack ran out while it waited; a restruck voice's level falls from where it was (30 ms) instead of
+jumping to the new note's envelope. `tools/test_clicks.py` plays at random and looks for jumps.
+
 **Measured transitions.** Where Vox has a measured onset or ending for the syllable, that is played
 instead of the consonants below: [`speech-edges.md`](speech-edges.md).
 
@@ -76,7 +80,8 @@ All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target f
   "uh" of "but" when held, as singers do; in the middle of the map it had /er/'s low third formant (2.1 kHz
   against 2.9) and "the" sounded like "err". /ae/ and /aa/ sit where the transitions' speaker has them
   (`tools/measure_vowels.py`): the map's own points are Michigan speakers', with /ae/ raised towards "bet"
-  and /aa/ fronted.
+  and /aa/ fronted. /ey/ is held more open than the map's (580/2430 Hz as sung, not 466/2637), where a long
+  "grace" was heard as "grease".
 - **Diphthongs** AW AY EY OW OY: two vowel-map points.
 - **Nasals** M N NG: an oral closure at the lips, alveolar ridge or velum (scaled with the tract
   length), velum open 1.2 cm².

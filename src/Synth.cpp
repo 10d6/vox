@@ -78,6 +78,7 @@ constexpr float kClosureGlide = 12.f, kNarrowGlide = 25.f, kVowelFromConsonant =
 constexpr float kEdgeMorph = 0.05f;        // s: a unit's spectrum reaches the tract's over this
 constexpr float kEdgeJoin = 0.02f;         // s: one unit runs into the next
 constexpr float kEdgeIn = 0.02f, kEdgeOut = 0.04f;  // s: tract -> unit, unit -> tract hand-over
+constexpr float kEntryFade = 0.01f, kRestrikeFall = 0.03f;  // s: no clicks when a note follows a release [T]
 constexpr float kFadeDb = 60.f;            // the release fades this far over env1.release
 
 inline float smoothstep01(float x) { x = std::clamp(x, 0.f, 1.f); return x * x * (3.f - 2.f * x); }
@@ -108,7 +109,9 @@ struct VoxVoice : Voice {
   void handOverVowel();     // a melisma moving to another voice: fade out, no coda (it's the new voice's)
   bool handedOver = false;
   bool quickFade = false;   // fade over 40 ms (a vowel handed over), not env1.release
-  float age = 0.f;          // s since the note started  // released by a hand-over (the key's own release then changes nothing)
+  float age = 0.f;          // s since the note started
+  float ampFloor = 0.f;     // a restruck voice's level falls from here, not at once, to the new note's envelope
+  float entry = 1.f;        // 0..1: fade-in of a note that waited (its envelope's attack is long over)  // released by a hand-over (the key's own release then changes nothing)
   float waitLeft = 0.f;     // s: silence before this note starts, while the previous syllable ends
 
   // Articulation: a timeline of segments, each a phoneme to move the tract to.
@@ -376,6 +379,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     changeAge = 1e3f;
     haveLast = false;
     amp = 0.f;
+    ampFloor = 0.f;
+    entry = 1.f;
     velumNow = 0.f; voicingNow = 1.f; noiseNow = 0.f; phGainDb = 0.f;
     fricNow = 0.f; fricRdNow = 0.f; phGainPrevDb = 0.f;
     prevSyl = vox::Syllable{};
@@ -389,6 +394,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     addNucleus();
     tractShare = segs[0].role == kEdge ? 0.f : 1.f;
   } else {
+    ampFloor = amp;
     pendingChange = true;  // sounding already (legato, a retrigger or a steal): a pitch transition
     singer.legatoChange();
     if (idx != sylIndex || idx < 0 || wasReleased) {
@@ -583,6 +589,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   age += float(out.frames) / sr;
   if (waitLeft > 0.f) {  // the syllable before is still ending on another voice
     waitLeft -= float(out.frames) / sr;
+    entry = 0.f;
     return;
   }
   auto& tract = singer.tract();
@@ -870,11 +877,16 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   const float rel = quickFade ? 0.04f : std::max(0.002f, ctx.get(synth.envRelease));
   const float k = std::exp(-kFadeDb / 20.f * 2.30258509f / (rel * sr));
   const float step = (g1 - g0) / float(out.frames);
+  const float entryRise = 1.f / (kEntryFade * sr), floorFall = std::exp(-1.f / (kRestrikeFall * sr));
   for (int i = 0; i < out.frames; ++i) {
-    if (!released) amp = env[i];
+    if (!released) {
+      amp = std::max(env[i], ampFloor);
+      ampFloor *= floorFall;
+    }
     else if (fading) amp *= k;
     else amp = heldAmp;
-    out.add(i, buf[i] * (g0 + step * float(i + 1)) * amp);
+    entry = std::min(1.f, entry + entryRise);
+    out.add(i, buf[i] * (g0 + step * float(i + 1)) * amp * smoothstep01(entry));
   }
   if (fading) {
     fadeAge += dt;
