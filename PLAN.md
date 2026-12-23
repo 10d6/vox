@@ -92,8 +92,8 @@ Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
   voicing; /r/'s lips set for LibriSpeech's F1–F2. Details and known limits (women's /s/ peak low,
   /v ð/ noisy): [`docs/fricatives.md`](docs/fricatives.md).
 - **Speech transitions (decided 22 December 2026, replaces M3c's plosives):** measured speech around Vox's own
-  held vowel ([`docs/intelligibility.md`](docs/intelligibility.md), [`docs/speech-edges.md`](docs/speech-edges.md)). Step 1, the live
-  proof, is done; next the full inventory, then weak syllables, then consonants before the beat.
+  held vowel ([`docs/intelligibility.md`](docs/intelligibility.md), [`docs/speech-edges.md`](docs/speech-edges.md)). Steps 1 and 2
+  (the live engine, the full inventory) are done; next confusable endings, then consonants before the beat.
 - **M3c — plosives**: closure pressure and burst; anticipation (consonants before the beat) where
   the notes are known in advance (sequenced playback).
 - Alongside: the source–tract interaction experiment, with before/after renders.

@@ -172,6 +172,8 @@ struct VoxVoice : Voice {
   int edgeSeg = -1;
   bool edgeOn = false, snapEdge = false;
   int hopLeft = 0;
+  float voicedGain = 0.f, noiseGain = 0.f, noteHz = 220.f;
+  int unitFrame = 0;          // the last frame played of the current unit
   float tractShare = 1.f;
   float warpBand[vox::edge::kBands] = {};  // where each band reads the speaker's spectrum
   float tap[kControlBlock] = {}, hiss[kControlBlock] = {}, wet[kControlBlock] = {};
@@ -479,27 +481,39 @@ void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
     probeDirty = false;
     probeAge = 0;
   }
-  if (segIdx != edgeSeg) { frameFrom = frameNow; edgeSeg = segIdx; }
+  const bool newSeg = segIdx != edgeSeg;
+  if (newSeg) { frameFrom = frameNow; edgeSeg = segIdx; }
   Frame want;
   if (cur.role == kEdge) {
     const auto& u = vox::units::kUnits[cur.unit];
     const float n = float(u.frames), pos = tailDone ? n - 1.f : std::min(segAge / std::max(cur.dur, 1e-3f) * n, n - 1.f);
     Frame raw;
-    vox::units::read(cur.unit, pos, raw);
+    // the frames since the last step: a burst is one frame long, so none may be skipped or averaged away
+    vox::units::read(cur.unit, newSeg ? 0 : unitFrame + 1, int(pos + 0.5f), raw);
+    unitFrame = int(pos + 0.5f);
     // the speaker's resonances scaled to this singer's tract length
     for (int b = 0; b < kBands; ++b) {
       const float p = warpBand[b]; const int i = std::min(int(p), kBands - 2); const float f = p - float(i);
       want.v[b] = raw.v[i] + f * (raw.v[i + 1] - raw.v[i]);
       want.n[b] = raw.n[i] + f * (raw.n[i + 1] - raw.n[i]);
     }
-    const float g = vowelLevelDb(tractDb) - u.vowelDb;  // this unit's vowel at the tract's level
+    // This unit's vowel at the tract's level, at this pitch. The noise keeps its level against the
+    // vowel as the speaker said it, at her pitch.
+    if (newSeg) {
+      Frame join;
+      vox::units::read(cur.unit, u.onset ? u.frames - 1 : 0, u.onset ? u.frames - 1 : 0, join);
+      const float level = voicedLevelDb(tractDb, noteHz);
+      voicedGain = level - voicedLevelDb(join.v, noteHz);
+      noiseGain = level - voicedLevelDb(join.v, kSpeakerF0);
+    }
+    const float g = voicedGain;
     const float dict = synth.dictionDb;
     const float ms = kEdgeMorph / kFrameSec;
     const float x = u.onset ? 1.f - (n - 1.f - pos) / std::min(ms, 0.4f * n) : 1.f - (pos - 2.f) / std::min(ms, 0.4f * n);
     const float m = smoothstep01(x);
     for (int b = 0; b < kBands; ++b) {
       want.v[b] = std::max(kFloorDb, want.v[b] + g + m * (tractDb[b] - want.v[b] - g));
-      want.n[b] = std::max(kFloorDb, want.n[b] + g + dict - 60.f * m);
+      want.n[b] = std::max(kFloorDb, want.n[b] + noiseGain + dict - 60.f * m);
     }
   } else {
     for (int b = 0; b < kBands; ++b) { want.v[b] = tractDb[b]; want.n[b] = kFloorDb; }
@@ -588,6 +602,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   }
   const float f0 = static_cast<float>(ctx.pitchHz());  // the note's pitch: tract, tuning and level use it
   const float dt = float(out.frames) / sr;
+  noteHz = f0;
 
   // Articulation: step through the segments; a hold segment lasts until key-up.
   segAge += dt;
@@ -845,7 +860,9 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     if (!edge && tractShare >= 1.f) edgeOn = false;
   }
   const float a = 1.f - std::exp(-1.f / (kGuardTime * sr));
-  for (int i = 0; i < out.frames; ++i) rawPower += a * (buf[i] * buf[i] - rawPower);
+  // (held through a measured transition: letting go in a stop's silence would make its burst jump)
+  if (cur.role != kEdge)
+    for (int i = 0; i < out.frames; ++i) rawPower += a * (buf[i] * buf[i] - rawPower);
   // Amplitude: the kit's env1 while the key is down; after key-up the level holds through the
   // diphthong's glide and the coda, then fades over env1.release.
   const float* env = ctx.envSamples(1);

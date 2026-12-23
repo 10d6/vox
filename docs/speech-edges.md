@@ -2,7 +2,7 @@
 
 The held vowel is Vox's tract. The way into it (onset) and out of it (a diphthong's glide, the coda) is
 played from **measured speech**, because that's where words are recognised
-([intelligibility.md](intelligibility.md)). Step 1 of that page's proposal, 22 December 2026.
+([intelligibility.md](intelligibility.md)). Steps 1 and 2 of that page's proposal, 22 December 2026.
 
 ## How it works
 
@@ -11,46 +11,52 @@ played from **measured speech**, because that's where words are recognised
   Vox's glottal source divided out.
 - **Playing one** (`src/dsp/speech_edges.h`): Vox's own source (pitch, vibrato, Rd, jitter) goes through the
   voiced spectrum and white noise through the other, as minimum-phase filters redesigned every 5 ms.
-- **The join:** when the tract's shape changes, its own response is measured with an impulse. A unit is
-  set to that level and its spectrum morphs into that response over 50 ms, then the sound crosses to the
-  real tract in 40 ms. On ten steady syllables the level stayed within +1/−3 dB of the held note.
+- **The join:** when the tract's shape changes, its own response is measured with an impulse. A unit is set
+  to that level at the pitch being sung, its spectrum morphs into that response over 50 ms, then the sound
+  crosses to the real tract in 40 ms. The level guard holds still meanwhile.
+- **Bursts** are one frame long, so no noise frame is skipped or averaged with its neighbours.
+- **Word endings are projected.** Speech swallows final stops and fades towards a word's end. The picker
+  prefers released endings and sets each final consonant's peak to a target under the held vowel
+  (t and k −12 dB, s −10 dB, m and n at least −7 dB [T]).
 - **Voice size:** the speaker's spectrum is stretched by tract length (14.6 cm assumed for her).
-- **No unit for a transition:** the older gestures sing it (docs/lyrics.md).
+- **No unit for this vowel:** the same consonants from the nearest vowel. For a cluster that was never
+  measured, the older gestures (docs/lyrics.md).
 - `lyric.consonants` scales the units' length; `lyric.diction` lifts their noise (0 dB, speech's balance,
   is now the default; it was +6 dB for the gestures).
 
 ## Result
 
-The rhyme test, Vox playing live. The proof's 60 words (every fifth set) were fixed beforehand;
-its pass mark was 65 % (wav2vec2). No test word was a source where another word had the transition.
+Ten made-up everyday lines, sung legato in Poly and transcribed freely, words right:
 
-| | wav2vec2 | Whisper |
+| | Whisper small | Whisper base |
 |---|---|---|
-| Vox before, 300 words | 41 % | 38 % |
-| **Now, the proof's 60 words** | **68 %** | **87 %** |
-| **Now, 300 words** | **72 %** | **82 %** |
+| First version (193 units; endings covered 40 % of one-syllable words) | 39 % | 27 % |
+| **Now (682 units)** | **84 %** | **71 %** |
 
-Earlier builds of the same engine, with longer filters (wav2vec2, 300 words): 73 % on A3, 74 % for a 17.1 cm
-tract on A2, 70 % on A4, 77 % on 0.25 s notes, 70 % breathy. They gave 72–73 % on the 60 words, so
-a few points either way is noise.
+Rhyme test, 300 words on A3 (chance 17 %):
+
+| | wav2vec2 | Whisper base |
+|---|---|---|
+| Gestures only | 41 % | 38 % |
+| First version | 72 % | 82 % |
+| Now | 70 % | 80 % |
+
+Endings alone score 57 % (first version 62 %) by wav2vec2: no better on isolated rhyme words, where
+b/d/g, m/n and v/f are still confused. The gain is in ordinary words.
 
 ## Limits
 
-- **Coverage:** 193 transitions, enough for the rhyme test and the hymn preset. Other lyrics mix units
-  and gestures until step 2.
-- **Weak syllables** ("a-", "-zing" in "Amazing") are still unclear: Whisper hears the hymn line "I once
-  was lost but now am found" exactly but not "Amazing". Unstressed vowels use stressed units.
-- **Timing:** onsets last 110–230 ms and endings up to about 400 ms after the key, so fast playing lags.
-- **Final stops:** synthkit frees a voice after 50 ms of silence; long closures in quiet units are at risk.
-- **Cost:** the lyric hymn renders at 11× real time natively (17× before) and 9× in the browser. The
-  data is 766 KB, 2.2 MB as source.
+- **Confusable endings:** b, d and g, m and n, v and f.
+- **Timing:** onsets last 110–230 ms and endings up to about 450 ms after the key, so fast playing lags.
+- **Cost:** 2.2 MB of data; the page is 7.8 MB.
+- synthkit frees a voice after 50 ms of silence. None of the 97 stop endings tested is cut short.
 
 ## Making the units
 
-`tools/intelligibility/align.py` picks sentences that hold the needed transitions and aligns their phones
+`tools/intelligibility/align.py` picks sentences holding the 700 commonest transitions (about 98 % of running speech) and aligns their phones
 (charsiu/en_w2v2_fc_10ms); `tools/lf_spectrum.cpp` gives the source's spectrum;
-`tools/make_speech_units.py` measures each candidate (WORLD), drops creaky or badly aligned ones and
-keeps the one closest to all the others.
+`tools/make_speech_units.py` measures each candidate (WORLD), drops creaky or badly aligned ones,
+keeps the one closest to all the others and projects its ending.
 
 ## Source and licence
 

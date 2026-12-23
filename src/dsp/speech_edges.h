@@ -20,6 +20,7 @@ constexpr float kFrameSec = 0.005f;
 constexpr int kFft = 1024;
 constexpr int kVoicedTaps = 384, kNoiseTaps = 192;  // 8 ms and 4 ms at 48 kHz: noise needs less resolution
 constexpr float kFloorDb = -100.f;
+constexpr float kSpeakerF0 = 205.f;     // Hz: her median pitch
 constexpr float kSpeakerLength = 14.6f;  // cm: the measured speaker's tract, taken as an average woman's [T]
 
 inline float mel(float hz) { return 1127.f * std::log(1.f + hz / 700.f); }
@@ -198,15 +199,17 @@ class TractProbe {
   Tract tract_;
 };
 
-// How loud a voiced filter is with the glottal source in it: band powers weighted by a -12 dB/octave
-// source above 300 Hz, for matching a unit's vowel to the tract's.
-inline float vowelLevelDb(const float* v) {
+// How loud a voiced filter is with the glottal source in it at pitch f0: the power of its harmonics
+// (the source's fall off as measured at Rd 1.1: tools/lf_spectrum.cpp, within 3 dB).
+inline float voicedLevelDb(const float* v, float f0) {
   float e = 0.f;
-  for (int b = 0; b < kBands; ++b) {
-    const float hz = hzOf(b);
-    if (hz < 200.f || hz > 5000.f) continue;
-    const float w = hz < 300.f ? 1.f : (300.f / hz) * (300.f / hz);
-    e += std::pow(10.f, v[b] / 10.f) * w * hz;  // (bands widen with frequency)
+  for (int k = 1; k <= 24; ++k) {
+    const float hz = float(k) * f0;
+    if (hz > kHiHz) break;
+    const float p = std::clamp(bandOf(hz), 0.f, float(kBands - 1));
+    const int i = std::min(int(p), kBands - 2);
+    const float n = float(k), db = v[i] + (p - float(i)) * (v[i + 1] - v[i]);
+    e += std::pow(10.f, 0.1f * db) * std::pow(n, -2.6f) / (1.f + n * n / 225.f);
   }
   return 10.f * std::log10(std::max(e, 1e-20f));
 }
