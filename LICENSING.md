@@ -48,6 +48,7 @@ imports something.
 | `vocadito_*` | scoops and falls (M5) | CC BY 4.0 | credit "vocadito (Bittner et al., 2021)" | 2026-12-06 |
 | `emvd_*`, `distortion_subharmonics_*` | grit and distortion (M5) | CC BY 4.0 | credit EMVD (Tailleur et al., 2024) and VocalSet | 2026-12-06 |
 | CMUdict (cmusphinx/cmudict @ 7479086) | in use (M3a): lyric dictionary, embedded in `ui/custom.js` by `tools/make_dictionary.py` | BSD-2-Clause (CMU) | keep the notice with source and binaries: done in `ui/custom.js` and `NOTICE.md` | 2026-12-07 |
+| Kokoro, WORLD (pyworld), wav2vec2, Whisper | `tools/intelligibility/` only: test speech and scoring; downloaded, not in the repo | not audited for shipping | test only: ship no output or derived numbers | 2026-12-22 |
 
 Not to be used for anything shipped: non-commercial sets (choir multitracks,
 phonation-mode and CVT datasets, GTSinger and similar) and GPL code

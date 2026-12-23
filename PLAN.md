@@ -91,6 +91,8 @@ Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
   its EQ fitted to the LibriSpeech band templates (`vox_phonemes`); voiced fricatives with weak, low
   voicing; /r/'s lips set for LibriSpeech's F1–F2. Details and known limits (women's /s/ peak low,
   /v ð/ noisy): [`docs/fricatives.md`](docs/fricatives.md).
+- **Proposed instead of M3c (22 December 2026, not decided):** measured speech transitions around Vox's
+  own held vowel. On a rhyme test Vox scores 41 %, that hybrid 72 %: [`docs/intelligibility.md`](docs/intelligibility.md).
 - **M3c — plosives**: closure pressure and burst; anticipation (consonants before the beat) where
   the notes are known in advance (sequenced playback).
 - Alongside: the source–tract interaction experiment, with before/after renders.
