@@ -54,8 +54,10 @@ A syllable is sung in three parts:
 
 **One singer.** The lyric is one line, whatever the voice mode:
 
-- In voice mode Legato, an overlapping note sings the previous syllable's coda (full length) and
-  then the new onset (also full length), while the vowel moves with the legato pitch glide.
+- In voice mode Legato, an overlapping note sings the end of the previous syllable
+  (a diphthong's glide, then its coda, full length) and then the new onset (also full length), while
+  the vowel moves with the legato pitch glide. If the key was lifted just before the next one was
+  pressed, whatever is left of the word's end is still sung first, as Poly does with a second voice.
 - In Poly, an overlapping note with a new syllable takes the line over: the voice that was singing
   ends its syllable at once (its coda, as if released) and the new voice starts after it (up to
   350 ms later), so the end of "lost" isn't buried under "but". With Detached notes, an overlapping
