@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "dsp/phonemes.h"
+#include "dsp/speech_units.h"
 
 namespace vox {
 
@@ -17,6 +18,7 @@ struct Syllable {
   static constexpr int kMax = 4;  // consonants on each side (English onsets have up to 3, codas 4)
   uint8_t onset[kMax] = {}, coda[kMax] = {};
   uint8_t nOnset = 0, nCoda = 0;
+  int16_t onsetUnit = -1, codaUnit = -1;  // measured transitions (speech_units.h), or -1: the gestures
   uint8_t nucleus = ph::kNoPhone;  // a vowel or diphthong; kNoPhone for a consonant-only "syllable"
 };
 
@@ -46,6 +48,8 @@ inline Syllable parseSyllable(const std::string& s) {
     }
     i = j;
   }
+  out.onsetUnit = int16_t(units::find(true, out.nucleus, out.onset, out.nOnset));
+  out.codaUnit = int16_t(units::find(false, out.nucleus, out.coda, out.nCoda));
   return out;
 }
 

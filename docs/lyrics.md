@@ -35,7 +35,7 @@ Typing a lyric switches **Lyrics** on and goes back to the first syllable.
 | Lyrics (`lyric.on`) | Off: the Vowel panel sets the vowel, as before M3. |
 | Next syllable on (`lyric.advance`) | **Every note**: each note-on takes the next syllable. **Detached notes**: a note played while another key is held keeps the current syllable, so a slurred run is a melisma; only notes from silence move on. |
 | Consonant length (`lyric.consonants`) | Scales every consonant (0.5–3×). Longer is clearer in a big room or a busy mix. |
-| Consonant level (`lyric.diction`) | The noisy consonants (s, z, f, t, k, h…) above speech's level, −6 to +12 dB (default +6). Sonorants (m n l r w y) aren't changed. |
+| Consonant level (`lyric.diction`) | The noisy consonants (s, z, f, t, k, h…) above speech's level, −6 to +12 dB (default 0). Sonorants (m n l r w y) aren't changed. |
 | Restart on play (`lyric.restart`) | The host's transport starting goes back to the first syllable. |
 
 Notes struck within 40 ms of each other (a chord) share one syllable. After the last syllable the
@@ -51,6 +51,13 @@ A syllable is sung in three parts:
 3. **Coda** after release: the vowel is held at least 60 ms, then the final consonants sound, then
    the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
    (`ampEnv` off).
+
+**No clicks after a release.** A note that waited for the last word fades in over 10 ms, since its
+envelope's attack ran out while it waited; a restruck voice's level falls from where it was (30 ms) instead of
+jumping to the new note's envelope. `tools/test_clicks.py` plays at random and looks for jumps.
+
+**Measured transitions.** Where Vox has a measured onset or ending for the syllable, that is played
+instead of the consonants below: [`speech-edges.md`](speech-edges.md).
 
 **One singer.** The lyric is one line, whatever the voice mode:
 
@@ -69,8 +76,12 @@ A syllable is sung in three parts:
 
 All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target for the tract:
 
-- **Vowels** are points on the vowel map (the same map as the Vowel panel). AH0 is a schwa at
-  (0.6, 0.5).
+- **Vowels** are points on the vowel map (the same map as the Vowel panel). AH0, the schwa, opens to the
+  "uh" of "but" when held, as singers do; in the middle of the map it had /er/'s low third formant (2.1 kHz
+  against 2.9) and "the" sounded like "err". /ae/ and /aa/ sit where the transitions' speaker has them
+  (`tools/measure_vowels.py`): the map's own points are Michigan speakers', with /ae/ raised towards "bet"
+  and /aa/ fronted. /ey/ is held more open than the map's (580/2430 Hz as sung, not 466/2637), where a long
+  "grace" was heard as "grease".
 - **Diphthongs** AW AY EY OW OY: two vowel-map points.
 - **Nasals** M N NG: an oral closure at the lips, alveolar ridge or velum (scaled with the tract
   length), velum open 1.2 cm².

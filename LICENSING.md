@@ -10,7 +10,7 @@ public-domain-equivalent one (0BSD, MIT-0, Unlicense) or MIT**, with four
 conditions that no code licence can remove:
 
 1. **Attribution for CC BY 4.0 data.** Numbers derived from VocalSet, EMVD,
-   LibriSpeech, vocadito or Rosen et al. (2024) must be credited wherever they
+   LibriSpeech, vocadito, Hi-Fi TTS or Rosen et al. (2024) must be credited wherever they
    ship (a NOTICE file, the README and the plugin's about text). This does not
    constrain the code's licence. Since M2a Vox ships VocalSet-derived numbers;
    the credit is in [`NOTICE.md`](NOTICE.md). Still to do before a release: the
@@ -48,6 +48,9 @@ imports something.
 | `vocadito_*` | scoops and falls (M5) | CC BY 4.0 | credit "vocadito (Bittner et al., 2021)" | 2026-12-06 |
 | `emvd_*`, `distortion_subharmonics_*` | grit and distortion (M5) | CC BY 4.0 | credit EMVD (Tailleur et al., 2024) and VocalSet | 2026-12-06 |
 | CMUdict (cmusphinx/cmudict @ 7479086) | in use (M3a): lyric dictionary, embedded in `ui/custom.js` by `tools/make_dictionary.py` | BSD-2-Clause (CMU) | keep the notice with source and binaries: done in `ui/custom.js` and `NOTICE.md` | 2026-12-07 |
+| Hi-Fi TTS, speaker 8051 (Bakhturina et al. 2021) | `src/dsp/speech_units_data.h`: spectra measured from the recordings | CC BY 4.0 | **attribution must travel with Vox and anything built from it**; accepted by the owner | 2026-12-22 |
+| charsiu/en_w2v2_fc_10ms | build-time phone alignment only; downloaded, not in the repo | not audited | nothing of it ships | 2026-12-22 |
+| Kokoro, WORLD (pyworld), wav2vec2, Whisper | `tools/intelligibility/` only: test speech and scoring; downloaded, not in the repo | not audited for shipping | test only: ship no output or derived numbers | 2026-12-22 |
 
 Not to be used for anything shipped: non-commercial sets (choir multitracks,
 phonation-mode and CVT datasets, GTSinger and similar) and GPL code

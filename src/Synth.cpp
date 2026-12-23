@@ -16,6 +16,8 @@
 #include "dsp/vowel_map.h"
 #include "dsp/phoneme_levels.h"
 #include "dsp/phonemes.h"
+#include "dsp/speech_edges.h"
+#include "dsp/speech_units.h"
 #include "lyric.h"
 
 using namespace sk;
@@ -72,6 +74,11 @@ constexpr float kMaxHandOverWait = 0.35f;  // s: the longest a new syllable wait
 constexpr float kWaitWhenReleased = 0.04f; // s: ...once its own key is up (see release())
 constexpr float kMinVowel = 0.06f;         // s: a released note still sings this much of its vowel
 constexpr float kClosureGlide = 12.f, kNarrowGlide = 25.f, kVowelFromConsonant = 30.f;  // ms
+// Speech transitions (docs/speech-edges.md) [T]
+constexpr float kEdgeMorph = 0.05f;        // s: a unit's spectrum reaches the tract's over this
+constexpr float kEdgeJoin = 0.02f;         // s: one unit runs into the next
+constexpr float kEdgeIn = 0.02f, kEdgeOut = 0.04f;  // s: tract -> unit, unit -> tract hand-over
+constexpr float kEntryFade = 0.01f, kRestrikeFall = 0.03f;  // s: no clicks when a note follows a release [T]
 constexpr float kFadeDb = 60.f;            // the release fades this far over env1.release
 
 inline float smoothstep01(float x) { x = std::clamp(x, 0.f, 1.f); return x * x * (3.f - 2.f * x); }
@@ -102,16 +109,22 @@ struct VoxVoice : Voice {
   void handOverVowel();     // a melisma moving to another voice: fade out, no coda (it's the new voice's)
   bool handedOver = false;
   bool quickFade = false;   // fade over 40 ms (a vowel handed over), not env1.release
-  float age = 0.f;          // s since the note started  // released by a hand-over (the key's own release then changes nothing)
+  float age = 0.f;          // s since the note started
+  float ampFloor = 0.f;     // a restruck voice's level falls from here, not at once, to the new note's envelope
+  float entry = 1.f;        // 0..1: fade-in of a note that waited (its envelope's attack is long over)  // released by a hand-over (the key's own release then changes nothing)
   float waitLeft = 0.f;     // s: silence before this note starts, while the previous syllable ends
 
   // Articulation: a timeline of segments, each a phoneme to move the tract to.
-  enum Role : uint8_t { kConsonant, kNucleus, kSecond, kAspiration };
-  struct Seg { uint8_t ph = vox::ph::kNoPhone; Role role = kNucleus; bool prev = false; bool hold = false; float dur = 0.f; };
+  enum Role : uint8_t { kConsonant, kNucleus, kSecond, kAspiration, kEdge };
+  struct Seg { uint8_t ph = vox::ph::kNoPhone; Role role = kNucleus; bool prev = false; bool hold = false; float dur = 0.f; int16_t unit = -1; };
   static constexpr int kMaxSegs = 24;
   void addConsonant(uint8_t id, float scale, bool prev);
   void addGlide(const vox::Syllable& of, bool prev);
   void addNucleus();
+  void addOnset(const vox::Syllable& of);
+  void addEnding(const vox::Syllable& of, bool prev);  // a diphthong's glide and the coda
+  bool addEdge(int unit, bool prev);
+  void edgeFrame(const Seg& cur, bool tailDone);
   void loadSyllable(int index);
 
   Vox& synth;
@@ -150,6 +163,26 @@ struct VoxVoice : Voice {
   vox::GroupWeights gw;
   float areas[vox::kVowelSections] = {};
   float buf[kControlBlock] = {};
+  // Speech transitions: the filters, the tract's own response at the current shape, the frame now
+  // and the one a new segment starts from, and how much of the sound is the tract's (0..1).
+  vox::edge::BandFilter<vox::edge::kVoicedTaps> voiced;
+  vox::edge::BandFilter<vox::edge::kNoiseTaps> noisy;
+  vox::edge::TractProbe probe;
+  float tractDb[vox::edge::kBands] = {}, tractDelay = 0.f;
+  bool probeDirty = true;
+  int probeAge = 0;
+  vox::edge::Frame frameNow, frameFrom;
+  int edgeSeg = -1;
+  bool edgeOn = false, snapEdge = false;
+  int hopLeft = 0;
+  float voicedGain = 0.f, noiseGain = 0.f, noteHz = 220.f;
+  int unitFrame = 0;          // the last frame played of the current unit
+  float tractShare = 1.f;
+  float warpBand[vox::edge::kBands] = {};  // where each band reads the speaker's spectrum
+  float tap[kControlBlock] = {}, hiss[kControlBlock] = {}, wet[kControlBlock] = {};
+  float delayLine[256] = {};
+  int delayPos = 0;
+  vox::Rng edgeRng;
 };
 
 struct Vox : Synth {
@@ -169,10 +202,11 @@ struct Vox : Synth {
   // read by voices in start() (set in processEvents, the same thread)
   bool lyricsActive = false;
   VoxVoice* lead = nullptr;  // the voice singing the line's latest syllable (lyrics on)
-  float consonantScale = 1.f;
+  float consonantScale = 1.f, dictionDb = 0.f;
 
   vox::LFShapeTable lfTable;
   bool lfBuilt = false;
+  vox::edge::Tables edgeTables;
 
   int syllableFor(int channel, int note) const { return noteSyl[channel & 15][note & 127]; }
 
@@ -213,6 +247,7 @@ struct Vox : Synth {
   void processEvents(EventContext& ctx) override {
     lyricsActive = ctx.on(lyricOn);
     consonantScale = ctx.get(lyricConsonants);
+    dictionDb = ctx.get(lyricDiction);
     const auto& lyr = lyric.read();
     const int count = int(lyr.syllables.size());
     for (auto& m : ctx.messages()) {
@@ -268,8 +303,8 @@ struct Vox : Synth {
     lyricAdvance = b.add("lyric.advance").name("Next syllable on").choices({"Every note", "Detached notes"}).def(0).group("Lyrics");
     lyricConsonants = b.add("lyric.consonants").name("Consonant length").range(0.5, 3).log().def(1).unit("×").group("Lyrics");
     // diction: the noisy consonants' level above speech's (0 dB: LibriSpeech's levels re the vowels).
-    // Singers project them: a final /s/ right after a held vowel is masked at speech level.
-    lyricDiction = b.add("lyric.diction").name("Consonant level").range(-6, 12).def(6).unit("dB").group("Lyrics");
+    // (The default was +6 while the consonants were gestures; measured transitions need no boost.)
+    lyricDiction = b.add("lyric.diction").name("Consonant level").range(-6, 12).def(0).unit("dB").group("Lyrics");
     lyricRestart = b.add("lyric.restart").name("Restart on play").toggle().def(1).group("Lyrics");
 
     length = b.add("tract.length").name("Tract length").range(12.5, 19.5).def(14.6).unit("cm").group("Singer");
@@ -295,6 +330,7 @@ struct Vox : Synth {
 
   void prepare(const PrepareInfo& info) override {
     if (!lfBuilt) { lfTable.build(); lfBuilt = true; }
+    edgeTables.build(float(info.sampleRate));
     envRelease = info.param("env1.release");
     for (auto& ch : noteSyl) for (auto& n : ch) n = -1;
   }
@@ -343,16 +379,22 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     changeAge = 1e3f;
     haveLast = false;
     amp = 0.f;
+    ampFloor = 0.f;
+    entry = 1.f;
     velumNow = 0.f; voicingNow = 1.f; noiseNow = 0.f; phGainDb = 0.f;
     fricNow = 0.f; fricRdNow = 0.f; phGainPrevDb = 0.f;
     prevSyl = vox::Syllable{};
     sylIndex = -1;
     loadSyllable(idx);
     nSegs = segIdx = 0;
-    if (!continueVowel)
-      for (int i = 0; i < syl.nOnset; ++i) addConsonant(syl.onset[i], synth.consonantScale, false);
+    voiced.clear(); noisy.clear();
+    edgeOn = false; edgeSeg = -1; hopLeft = 0; probeDirty = true;
+    edgeRng.s = rng().next() | 1u;
+    if (!continueVowel) addOnset(syl);
     addNucleus();
+    tractShare = segs[0].role == kEdge ? 0.f : 1.f;
   } else {
+    ampFloor = amp;
     pendingChange = true;  // sounding already (legato, a retrigger or a steal): a pitch transition
     singer.legatoChange();
     if (idx != sylIndex || idx < 0 || wasReleased) {
@@ -375,20 +417,17 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
       nSegs = segIdx = 0;
       // after the word's end has been sung (a detached note on a voice still fading) the onset is a
       // word's start, as from silence: starting in its own state; otherwise it runs on from the coda
-      const float k = synth.consonantScale;
       if (wasReleased && nRest == 0) { snapPhone = true; quickFirst = syl.nOnset > 0; }
       for (int i = 0; i < nRest; ++i) segs[nSegs++] = rest[i];
-      if (prevIndex >= 0 && !wasReleased) {
-        addGlide(prevSyl, true);
-        for (int i = 0; i < prevSyl.nCoda; ++i) addConsonant(prevSyl.coda[i], k, true);
-      }
-      for (int i = 0; i < syl.nOnset; ++i) addConsonant(syl.onset[i], k, false);
+      if (prevIndex >= 0 && !wasReleased) addEnding(prevSyl, true);
+      addOnset(syl);
       addNucleus();
     }
     // else: the same syllable, legato (a melisma): keep singing its vowel
   }
   segAge = 0.f;
   shownSeg = -1;
+  edgeSeg = -1;
   if (!s.legato) singer.noteOn();
   chooseRegister = !s.legato;  // a legato note keeps the register unless it goes well past the break
 }
@@ -417,6 +456,84 @@ void VoxVoice::addConsonant(uint8_t id, float scale, bool prev) {
   } else {
     push(id, kConsonant, p.ms);
   }
+}
+
+// A measured transition, if there is one.
+bool VoxVoice::addEdge(int unit, bool prev) {
+  if (unit < 0 || nSegs >= kMaxSegs) return false;
+  Seg& g = segs[nSegs++];
+  g = Seg{};
+  g.role = kEdge; g.prev = prev; g.unit = int16_t(unit);
+  g.dur = float(vox::units::kUnits[unit].frames) * vox::edge::kFrameSec * synth.consonantScale;
+  return true;
+}
+
+void VoxVoice::addOnset(const vox::Syllable& of) {
+  if (addEdge(of.onsetUnit, false)) return;
+  for (int i = 0; i < of.nOnset; ++i) addConsonant(of.onset[i], synth.consonantScale, false);
+}
+
+void VoxVoice::addEnding(const vox::Syllable& of, bool prev) {
+  if (addEdge(of.codaUnit, prev)) return;
+  addGlide(of, prev);
+  for (int i = 0; i < of.nCoda; ++i) addConsonant(of.coda[i], synth.consonantScale, prev);
+}
+
+// One 5 ms frame of the speech transitions: designs the filters' next targets.
+void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
+  using namespace vox::edge;
+  if (probeDirty && (segIdx != edgeSeg || ++probeAge >= 10)) {  // (within a segment, at most every 50 ms)
+    probe.measure(synth.edgeTables, areas, vox::kVowelSections, length, sr, 0.f, tractDb, tractDelay);
+    probeDirty = false;
+    probeAge = 0;
+  }
+  const bool newSeg = segIdx != edgeSeg;
+  if (newSeg) { frameFrom = frameNow; edgeSeg = segIdx; }
+  Frame want;
+  if (cur.role == kEdge) {
+    const auto& u = vox::units::kUnits[cur.unit];
+    const float n = float(u.frames), pos = tailDone ? n - 1.f : std::min(segAge / std::max(cur.dur, 1e-3f) * n, n - 1.f);
+    Frame raw;
+    // the frames since the last step: a burst is one frame long, so none may be skipped or averaged away
+    vox::units::read(cur.unit, newSeg ? 0 : unitFrame + 1, int(pos + 0.5f), raw);
+    unitFrame = int(pos + 0.5f);
+    // the speaker's resonances scaled to this singer's tract length
+    for (int b = 0; b < kBands; ++b) {
+      const float p = warpBand[b]; const int i = std::min(int(p), kBands - 2); const float f = p - float(i);
+      want.v[b] = raw.v[i] + f * (raw.v[i + 1] - raw.v[i]);
+      want.n[b] = raw.n[i] + f * (raw.n[i + 1] - raw.n[i]);
+    }
+    // This unit's vowel at the tract's level, at this pitch. The noise keeps its level against the
+    // vowel as the speaker said it, at her pitch.
+    if (newSeg) {
+      Frame join;
+      vox::units::read(cur.unit, u.onset ? u.frames - 1 : 0, u.onset ? u.frames - 1 : 0, join);
+      const float level = voicedLevelDb(tractDb, noteHz);
+      voicedGain = level - voicedLevelDb(join.v, noteHz);
+      noiseGain = level - voicedLevelDb(join.v, kSpeakerF0);
+    }
+    const float g = voicedGain;
+    const float dict = synth.dictionDb;
+    const float ms = kEdgeMorph / kFrameSec;
+    const float x = u.onset ? 1.f - (n - 1.f - pos) / std::min(ms, 0.4f * n) : 1.f - (pos - 2.f) / std::min(ms, 0.4f * n);
+    const float m = smoothstep01(x);
+    for (int b = 0; b < kBands; ++b) {
+      want.v[b] = std::max(kFloorDb, want.v[b] + g + m * (tractDb[b] - want.v[b] - g));
+      want.n[b] = std::max(kFloorDb, want.n[b] + noiseGain + dict - 60.f * m);
+    }
+  } else {
+    for (int b = 0; b < kBands; ++b) { want.v[b] = tractDb[b]; want.n[b] = kFloorDb; }
+  }
+  // run on from where the last segment left off
+  const float j = snapEdge ? 1.f : std::min(1.f, segAge / kEdgeJoin);
+  if (j < 1.f)
+    for (int b = 0; b < kBands; ++b) {
+      want.v[b] = frameFrom.v[b] + j * (want.v[b] - frameFrom.v[b]);
+      want.n[b] = frameFrom.n[b] + j * (want.n[b] - frameFrom.n[b]);
+    }
+  frameNow = want;
+  const int ramp = std::max(16, int(kFrameSec * sr));
+  design(synth.edgeTables, frameNow, voiced, noisy, ramp);
 }
 
 // A diphthong's glide to its second element, at the end of its syllable (nothing for other vowels).
@@ -465,16 +582,14 @@ void VoxVoice::release() {
   heldAmp = amp;
   for (int i = segIdx; i < nSegs; ++i)
     if (segs[i].hold) { segs[i].hold = false; segs[i].dur = i == segIdx ? std::max(segAge, kMinVowel) : kMinVowel; }
-  if (sylIndex >= 0) {
-    addGlide(syl, false);
-    for (int i = 0; i < syl.nCoda; ++i) addConsonant(syl.coda[i], synth.consonantScale, false);
-  }
+  if (sylIndex >= 0) addEnding(syl, false);
 }
 
 void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   age += float(out.frames) / sr;
   if (waitLeft > 0.f) {  // the syllable before is still ending on another voice
     waitLeft -= float(out.frames) / sr;
+    entry = 0.f;
     return;
   }
   auto& tract = singer.tract();
@@ -483,6 +598,8 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     length = ctx.get(synth.length);  // the tract length holds for the note (it can't change mid-note)
     tract.configure(length);
     gw = vox::locateGroup(length);
+    for (int b = 0; b < vox::edge::kBands; ++b)
+      warpBand[b] = std::clamp(vox::edge::bandOf(vox::edge::hzOf(b) * length / vox::edge::kSpeakerLength), 0.f, float(vox::edge::kBands - 1));
     back = close = -1.f;
     shaped = vox::Shaping{-1.f, -1.f, -9.f, -9.f};
     gainValid = false;
@@ -492,6 +609,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   }
   const float f0 = static_cast<float>(ctx.pitchHz());  // the note's pitch: tract, tuning and level use it
   const float dt = float(out.frames) / sr;
+  noteHz = f0;
 
   // Articulation: step through the segments; a hold segment lasts until key-up.
   segAge += dt;
@@ -610,6 +728,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     if (!fricative) vox::applyShaping(areas, length, shaped);
     if (consonant && cur.role == kConsonant) vox::ph::applyGesture(*phone, areas, length);
     tract.setTarget(areas, vox::kVowelSections);
+    probeDirty = true;
   }
 
   // The segment's voicing, noise, velum and level, smoothed
@@ -715,9 +834,42 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   gainValid = true;
 
   std::fill(buf, buf + out.frames, 0.f);
-  singer.render(buf, out.frames);
+  // Speech transitions: on from the first measured edge until the vowel has been handed back.
+  const bool edge = cur.role == kEdge;
+  if (edge && !edgeOn) {
+    edgeOn = true;
+    hopLeft = 0;
+    snapEdge = snap;
+    for (int b2 = 0; b2 < vox::edge::kBands; ++b2) { frameNow.v[b2] = tractDb[b2]; frameNow.n[b2] = vox::edge::kFloorDb; }
+    std::fill(delayLine, delayLine + 256, 0.f);
+  }
+  if (!edge) snapEdge = false;
+  singer.render(buf, out.frames, edgeOn ? tap : nullptr);
+  if (edgeOn) {
+    hopLeft -= out.frames;
+    if (hopLeft <= 0) { hopLeft += std::max(out.frames, int(vox::edge::kFrameSec * sr)); edgeFrame(cur, tailDone); }
+    for (int i = 0; i < out.frames; ++i) {
+      wet[i] = 0.f;
+      hiss[i] = 1.2247449f * (edgeRng.uni() + edgeRng.uni());  // unit variance
+    }
+    voiced.process(tap, wet, out.frames);
+    noisy.process(hiss, wet, out.frames);
+    const int delay = std::clamp(int(tractDelay), 0, 255);
+    const float want = edge ? 0.f : 1.f, rate = 1.f / ((edge ? kEdgeIn : kEdgeOut) * sr);
+    for (int i = 0; i < out.frames; ++i) {
+      delayLine[delayPos] = wet[i];
+      const float w = delayLine[(delayPos - delay) & 255];
+      delayPos = (delayPos + 1) & 255;
+      tractShare = want > tractShare ? std::min(want, tractShare + rate) : std::max(want, tractShare - rate);
+      const float s = tractShare * tractShare * (3.f - 2.f * tractShare);
+      buf[i] = s * buf[i] + (1.f - s) * w;
+    }
+    if (!edge && tractShare >= 1.f) edgeOn = false;
+  }
   const float a = 1.f - std::exp(-1.f / (kGuardTime * sr));
-  for (int i = 0; i < out.frames; ++i) rawPower += a * (buf[i] * buf[i] - rawPower);
+  // (held through a measured transition: letting go in a stop's silence would make its burst jump)
+  if (cur.role != kEdge)
+    for (int i = 0; i < out.frames; ++i) rawPower += a * (buf[i] * buf[i] - rawPower);
   // Amplitude: the kit's env1 while the key is down; after key-up the level holds through the
   // diphthong's glide and the coda, then fades over env1.release.
   const float* env = ctx.envSamples(1);
@@ -725,11 +877,16 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   const float rel = quickFade ? 0.04f : std::max(0.002f, ctx.get(synth.envRelease));
   const float k = std::exp(-kFadeDb / 20.f * 2.30258509f / (rel * sr));
   const float step = (g1 - g0) / float(out.frames);
+  const float entryRise = 1.f / (kEntryFade * sr), floorFall = std::exp(-1.f / (kRestrikeFall * sr));
   for (int i = 0; i < out.frames; ++i) {
-    if (!released) amp = env[i];
+    if (!released) {
+      amp = std::max(env[i], ampFloor);
+      ampFloor *= floorFall;
+    }
     else if (fading) amp *= k;
     else amp = heldAmp;
-    out.add(i, buf[i] * (g0 + step * float(i + 1)) * amp);
+    entry = std::min(1.f, entry + entryRise);
+    out.add(i, buf[i] * (g0 + step * float(i + 1)) * amp * smoothstep01(entry));
   }
   if (fading) {
     fadeAge += dt;

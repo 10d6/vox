@@ -481,7 +481,9 @@ class Singer {
       if (std::fabs(p.fricEqDb[k] - eqDb_[k]) > 0.01f) { eqDb_[k] = p.fricEqDb[k]; fric::design(k, eqDb_[k], fsIn_, fricC_[k]); }
   }
   // Render `n` samples at the output rate, adding into out.
-  void render(float* out, int n) {
+  // `tap`, if given, gets the glottal source as it enters the tract at full voicing (flow derivative
+  // plus aspiration, at the output rate), for the speech transitions (speech_edges.h).
+  void render(float* out, int n, float* tap = nullptr) {
     const float dtOut = 1.f / fsOut_;
     voicingStep_ = n > 0 ? (std::clamp(p_.voicing, 0.f, 1.f) - voicingNow_) / float(2 * n) : 0.f;
     const float fricWant = std::max(0.f, p_.fric) * fric::kLevel;
@@ -525,10 +527,11 @@ class Singer {
         const float cents = depth * std::sin(vibPhase_) + drift;
         src_.setF0(p_.f0 * std::exp2(cents / 1200.f));
       }
-      float y[2];
+      float y[2], e[2];
       for (int s = 0; s < 2; ++s) {
         voicingNow_ += voicingStep_;
-        const float g = src_.next() * voicingNow_;
+        const float pulse = src_.next();
+        const float g = pulse * voicingNow_;
         // glottal end: nearly closed (reflecting) between pulses, open while the flow pulse passes;
         // with no voicing (an aspirate lead-in) the glottis stays open
         const float closedR = kGlottisClosedR - kGlottisLeakR * glottalLeak_;
@@ -541,6 +544,7 @@ class Singer {
         noiseLp2_ += kNoiseLp_ * (noiseLp1_ - noiseLp2_);
         const float gate = noise::kClosedShare + (1.f - noise::kClosedShare) * opening;
         const float asp = noiseLp2_ * p_.breath * gate * noise::kLevel;
+        e[s] = pulse + asp;
         float fr = 0.f;
         if (fricating) {  // frication noise through its EQ (transposed direct form II)
           fricNow_ = std::max(0.f, fricNow_ + fricStep_);
@@ -558,6 +562,7 @@ class Singer {
         }
         y[s] = tract_.step(0.02f * (g + asp), fr);  // ~ -20 dBFS for an open vowel at mid pitch
       }
+      if (tap) tap[k] = decTap_.process(e[0], e[1]) * ampWander_;
       float v = dec_.process(y[0], y[1]);
       // DC block
       const float o = v - dcIn_ + 0.995f * dc_; dcIn_ = v; dc_ = o;
@@ -569,7 +574,7 @@ class Singer {
   static constexpr int kModEvery = 16;
   int modCount_ = 0;
   float fsOut_ = 48000.f, fsIn_ = 96000.f;
-  LFSource src_; Tract tract_; Decimator2 dec_; Rng rng_, fricRng_;
+  LFSource src_; Tract tract_; Decimator2 dec_, decTap_; Rng rng_, fricRng_;
   VoiceParams p_;
   float vibPhase_ = 0.f, wander_[4] = {0, 0, 0, 0}, ampWander_ = 1.f, dc_ = 0.f, dcIn_ = 0.f;
   float noiseLow_ = 0.f, noiseLp1_ = 0.f, noiseLp2_ = 0.f, kNoiseHp_ = 0.02f, kNoiseLp_ = 0.2f;
