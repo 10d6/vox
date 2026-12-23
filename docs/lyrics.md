@@ -35,7 +35,7 @@ Typing a lyric switches **Lyrics** on and goes back to the first syllable.
 | Lyrics (`lyric.on`) | Off: the Vowel panel sets the vowel, as before M3. |
 | Next syllable on (`lyric.advance`) | **Every note**: each note-on takes the next syllable. **Detached notes**: a note played while another key is held keeps the current syllable, so a slurred run is a melisma; only notes from silence move on. |
 | Consonant length (`lyric.consonants`) | Scales every consonant (0.5–3×). Longer is clearer in a big room or a busy mix. |
-| Consonant level (`lyric.diction`) | The noisy consonants (s, z, f, t, k, h…) above speech's level, −6 to +12 dB (default +6). Sonorants (m n l r w y) aren't changed. |
+| Consonant level (`lyric.diction`) | The noisy consonants (s, z, f, t, k, h…) above speech's level, −6 to +12 dB (default 0). Sonorants (m n l r w y) aren't changed. |
 | Restart on play (`lyric.restart`) | The host's transport starting goes back to the first syllable. |
 
 Notes struck within 40 ms of each other (a chord) share one syllable. After the last syllable the
@@ -51,6 +51,9 @@ A syllable is sung in three parts:
 3. **Coda** after release: the vowel is held at least 60 ms, then the final consonants sound, then
    the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
    (`ampEnv` off).
+
+**Measured transitions.** Where Vox has a measured onset or ending for the syllable, that is played
+instead of the consonants below: [`speech-edges.md`](speech-edges.md).
 
 **One singer.** The lyric is one line, whatever the voice mode:
 

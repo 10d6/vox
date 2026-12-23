@@ -1,7 +1,8 @@
 # Can you hear the words? (direction review, 22 December 2026)
 
 After M3b the owner still couldn't hear most consonants. This page measures that, finds where
-the words are lost, and proposes what to do instead of M3c as planned. **Status: proposal.**
+the words are lost, and proposes what to do instead of M3c as planned. **Status: the owner chose
+this direction; step 1 passed the test (68 % / 87 %): [speech-edges.md](speech-edges.md).**
 
 ## Result
 
@@ -43,7 +44,7 @@ Steps, each with a pass mark on this test:
 
 1. **Engine proof.** Vox's real source (not WORLD's) through measured transitions for about 60 words,
    in C++. Pass: ≥ 65 % (wav2vec2) and the owner prefers it by ear. Otherwise stop.
-2. **Inventory.** All English transitions from one CC BY speaker, or the owner's own recording.
+2. **Inventory.** All English transitions from one CC BY speaker (Hi-Fi TTS, chosen by the owner).
 3. **Fit to the singer.** Formant scaling for tract length; brightness and Rd acting on
    transitions; high notes.
 4. **Timing.** Consonants before the beat for sequenced playback (M3c's other half).
@@ -53,7 +54,7 @@ Steps, each with a pass mark on this test:
 - Recognisers stand in for listeners and were trained on speech, which favours speech-like sound.
   The ranking matters, not the exact figures; the owner's ear decides.
 - The hybrid was made offline with WORLD, which resynthesised Vox's vowel. Vox's own source driving
-  the measured envelopes is untested: that is step 1.
+  the measured envelopes was tested afterwards, in step 1.
 - The scratch rules were a short attempt, not the best rules can do. Rule-based speech has been made
   intelligible, with long hand-tuning.
 - One speech voice. One voice's movements on other tract sizes were tested only by scaling.

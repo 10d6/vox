@@ -71,3 +71,11 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Hi-Fi Multi-Speaker English TTS Dataset
+
+`src/dsp/speech_units_data.h` holds spectra measured from recordings of speaker 8051 in the Hi-Fi
+Multi-Speaker English TTS Dataset (E. Bakhturina, V. Lavrukhin, B. Ginsburg, Y. Zhang, 2021,
+arXiv:2104.01497, http://www.openslr.org/109), licensed under the Creative Commons Attribution 4.0
+International licence (https://creativecommons.org/licenses/by/4.0/). Changed: the recordings were cut
+into speech transitions, analysed into band spectra and selected. No endorsement is implied.
