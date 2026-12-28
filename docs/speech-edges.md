@@ -52,7 +52,8 @@ b/d/g, m/n and v/f are still confused. The gain is in ordinary words.
 ## Limits
 
 - **Confusable endings:** b, d and g, m and n, v and f.
-- **Timing:** onsets last 110–230 ms and endings up to about 450 ms after the key, so fast playing lags.
+- **Timing:** the vowel comes 125–275 ms after the key, by pace ([lyrics.md](lyrics.md)); only look-ahead in a DAW
+  could put it on the beat.
 - **Cost:** 2.2 MB of data; the page is 7.8 MB.
 - synthkit frees a voice after 50 ms of silence. None of the 111 stop endings tested is cut short.
 

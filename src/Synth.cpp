@@ -70,7 +70,13 @@ constexpr float kAspRd = 0.8f, kAspRdTime = 0.15f;               // breathy star
 // Lyrics (docs/lyrics.md) [T]
 constexpr float kChordWindow = 0.04f;      // s: notes starting this close together share a syllable
 constexpr float kDiphthongGlide = 0.12f;   // s: glide to a diphthong's second element at key-up
-constexpr float kMaxHandOverWait = 0.35f;  // s: the longest a new syllable waits for the last one's coda
+constexpr float kMaxHandOverWait = 0.25f;  // s: the longest a new syllable waits for the last one's coda
+// Pace: how long the last word's end and this one's onset may take before the vowel, as a share of
+// the time since the last syllable, so quick playing gets quick consonants. {share, least s, most s}
+struct Budget { float share, least, most; };
+constexpr Budget kEndBudget{0.27f, 0.045f, 0.2f}, kOnsetBudget{0.42f, 0.07f, 1.f};  // [T]
+constexpr float kFastest = 0.4f;           // consonants are never played faster than 1/this
+constexpr float kTailOverlap = 0.05f;      // s: in Poly, a new syllable starts under the last one's tail
 constexpr float kWaitWhenReleased = 0.04f; // s: ...once its own key is up (see release())
 constexpr float kMinVowel = 0.06f;         // s: a released note still sings this much of its vowel
 constexpr float kClosureGlide = 12.f, kNarrowGlide = 25.f, kVowelFromConsonant = 30.f;  // ms
@@ -105,7 +111,8 @@ struct VoxVoice : Voice {
   bool active() const override { return !finished; }
   // One singer: when another voice takes the line with a new syllable, this one sings its coda now
   // (as if released) and says how long it has left to sing.
-  float handOver();
+  float handOver(float budget);
+  void fit(int from, int to, float budget);  // plays segments from..to faster, to last at most `budget`
   void handOverVowel();     // a melisma moving to another voice: fade out, no coda (it's the new voice's)
   bool handedOver = false;
   bool quickFade = false;   // fade over 40 ms (a vowel handed over), not env1.release
@@ -116,7 +123,8 @@ struct VoxVoice : Voice {
 
   // Articulation: a timeline of segments, each a phoneme to move the tract to.
   enum Role : uint8_t { kConsonant, kNucleus, kSecond, kAspiration, kEdge };
-  struct Seg { uint8_t ph = vox::ph::kNoPhone; Role role = kNucleus; bool prev = false; bool hold = false; float dur = 0.f; int16_t unit = -1; };
+  struct Seg { uint8_t ph = vox::ph::kNoPhone; Role role = kNucleus; bool prev = false; bool hold = false; float dur = 0.f; int16_t unit = -1;
+    float from = 0.f; };  // from: the share of a unit already played when the segment began
   static constexpr int kMaxSegs = 24;
   void addConsonant(uint8_t id, float scale, bool prev);
   void addGlide(const vox::Syllable& of, bool prev);
@@ -196,6 +204,7 @@ struct Vox : Synth {
   Custom<vox::Lyric> lyric;
   MessageId msgGoto, msgRestart, msgPos;
   int16_t noteSyl[16][128];
+  float noteGap[16][128] = {};
   int next = 0, lastIdx = -1, held = 0;
   double lastBeat = -1e9;
   bool wasPlaying = false, posDirty = true;
@@ -209,6 +218,7 @@ struct Vox : Synth {
   vox::edge::Tables edgeTables;
 
   int syllableFor(int channel, int note) const { return noteSyl[channel & 15][note & 127]; }
+  float gapFor(int channel, int note) const { return noteGap[channel & 15][note & 127]; }  // s since the last syllable
 
   void defineCustom(CustomBuilder& b) override {
     lyric = b.add<vox::Lyric>("lyric", {
@@ -263,16 +273,21 @@ struct Vox : Synth {
     for (auto& e : ctx.in()) {
       if (e.isNoteOn()) {
         int idx = -1;
+        float gap = 10.f;
         if (lyricsActive && count > 0) {
           const bool chord = lastIdx >= 0 && (e.beat - lastBeat) < ctx.seconds(kChordWindow);
           const bool melisma = lastIdx >= 0 && ctx.choice(lyricAdvance) == 1 && held > 0;
           if ((chord || melisma) && lastIdx < count) idx = lastIdx;
-          else { idx = next; next = (next + 1) % count; }
+          else {
+            if (lastIdx >= 0) gap = std::clamp(float((e.beat - lastBeat) / ctx.seconds(1.f)), 0.f, 10.f);
+            idx = next; next = (next + 1) % count;
+          }
           lastIdx = idx;
           lastBeat = e.beat;
           posDirty = true;
         }
         noteSyl[e.channel & 15][e.note & 127] = int16_t(idx);
+        noteGap[e.channel & 15][e.note & 127] = gap;
         if (e.input) ++held;
       } else if (e.isNoteOff() && e.input) {
         held = std::max(0, held - 1);
@@ -350,6 +365,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   // A new syllable on another voice (overlapping keys in poly mode): one singer can't sing two, so
   // the voice singing the line ends its syllable first and this one starts after its coda. Chord
   // notes share a syllable and don't hand over.
+  const float gap = idx >= 0 ? synth.gapFor(n.channel, n.note) : 10.f;
+  auto budget = [gap](const Budget& b) { return std::clamp(b.share * gap, b.least, b.most); };
   waitLeft = 0.f;
   handedOver = false;
   bool continueVowel = false;  // a melisma on a new voice: no onset
@@ -357,7 +374,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     VoxVoice* prev = synth.lead;
     if (prev && prev != this && !prev->finished && !prev->fading) {
       if (prev->sylIndex != idx) {
-        waitLeft = std::min(prev->handOver(), kMaxHandOverWait);
+        waitLeft = std::min(prev->handOver(budget(kEndBudget)), kMaxHandOverWait);
       } else if (!prev->released && prev->age > kChordWindow) {  // same syllable, not a chord: melisma
         prev->handOverVowel();
         continueVowel = true;
@@ -391,6 +408,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     edgeOn = false; edgeSeg = -1; hopLeft = 0; probeDirty = true;
     edgeRng.s = rng().next() | 1u;
     if (!continueVowel) addOnset(syl);
+    fit(0, nSegs, budget(kOnsetBudget));
     addNucleus();
     tractShare = segs[0].role == kEdge ? 0.f : 1.f;
   } else {
@@ -408,7 +426,11 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
         for (int i = segIdx; i < nSegs && nRest < kMaxSegs / 2; ++i) {
           rest[nRest] = segs[i];
           rest[nRest].prev = true;
-          if (i == segIdx) rest[nRest].dur = std::max(0.f, segs[i].dur - segAge);
+          if (i == segIdx) {  // from where it is, not from its start
+            const float done = std::clamp(segAge / std::max(segs[i].dur, 1e-3f), 0.f, 1.f);
+            rest[nRest].from = segs[i].from + (1.f - segs[i].from) * done;
+            rest[nRest].dur = std::max(0.f, segs[i].dur - segAge);
+          }
           ++nRest;
         }
       prevSyl = syl;
@@ -420,7 +442,10 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
       if (wasReleased && nRest == 0) { snapPhone = true; quickFirst = syl.nOnset > 0; }
       for (int i = 0; i < nRest; ++i) segs[nSegs++] = rest[i];
       if (prevIndex >= 0 && !wasReleased) addEnding(prevSyl, true);
+      const int endings = nSegs;
+      fit(0, endings, budget(kEndBudget));
       addOnset(syl);
+      fit(endings, nSegs, budget(kOnsetBudget));
       addNucleus();
     }
     // else: the same syllable, legato (a melisma): keep singing its vowel
@@ -492,10 +517,11 @@ void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
   Frame want;
   if (cur.role == kEdge) {
     const auto& u = vox::units::kUnits[cur.unit];
-    const float n = float(u.frames), pos = tailDone ? n - 1.f : std::min(segAge / std::max(cur.dur, 1e-3f) * n, n - 1.f);
+    const float n = float(u.frames), at = cur.from + (1.f - cur.from) * segAge / std::max(cur.dur, 1e-3f),
+                pos = tailDone ? n - 1.f : std::min(at * n, n - 1.f);
     Frame raw;
     // the frames since the last step: a burst is one frame long, so none may be skipped or averaged away
-    vox::units::read(cur.unit, newSeg ? 0 : unitFrame + 1, int(pos + 0.5f), raw);
+    vox::units::read(cur.unit, newSeg ? int(cur.from * n) : unitFrame + 1, int(pos + 0.5f), raw);
     unitFrame = int(pos + 0.5f);
     // the speaker's resonances scaled to this singer's tract length
     for (int b = 0; b < kBands; ++b) {
@@ -557,13 +583,27 @@ void VoxVoice::addNucleus() {
 
 // Key-up: the vowel gets at least kMinVowel, then the diphthong's glide and the coda; the
 // release fades after them.
-float VoxVoice::handOver() {
+void VoxVoice::fit(int from, int to, float budget) {
+  float t = 0.f;
+  for (int i = from; i < to; ++i) t += segs[i].dur;
+  if (t <= budget) return;
+  const float k = std::max(kFastest, budget / t);
+  for (int i = from; i < to; ++i) segs[i].dur *= k;
+}
+
+// Ends this voice's syllable for the next one's sake, within about `budget`; returns how long the next
+// one should wait: until this one's tail, which it may start under.
+float VoxVoice::handOver(float budget) {
   if (finished || fading) return 0.f;
   const float before = waitLeft;
   if (!released) { release(); handedOver = true; }
   float t = 0.f;  // the rest of the timeline (the vowel's minimum, a diphthong's glide, the coda)
   for (int i = segIdx; i < nSegs; ++i) t += segs[i].dur;
-  return before + std::max(0.f, t - segAge);
+  t = std::max(0.f, t - segAge);
+  const float k = t > 0.f ? std::clamp((budget + kTailOverlap) / t, kFastest, 1.f) : 1.f;
+  for (int i = segIdx; i < nSegs; ++i) segs[i].dur *= k;
+  segAge *= k;  // the same place in the segment
+  return before + std::max(0.f, k * t - kTailOverlap);
 }
 
 void VoxVoice::handOverVowel() {

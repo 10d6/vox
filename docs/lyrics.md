@@ -52,6 +52,12 @@ A syllable is sung in three parts:
    the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
    (`ampEnv` off).
 
+**Pace.** The time since the last syllable sets how long consonants may take before the vowel: 27 % of it for
+the last word's end (45–200 ms), 42 % for the new onset (70 ms or more), never faster than 2.5 times their
+measured speed. From key to vowel, median over 12 words, legato in Poly: 125 ms at five notes a second, 148 at three,
+222 at 0.45 s a note, about 275 when slow; before, about 370 at any speed, and in quick playing words piled up.
+Notes after a rest keep their full onset. **Consonant length** still scales everything first.
+
 **No clicks after a release.** A note that waited for the last word fades in over 10 ms, since its
 envelope's attack ran out while it waited; a restruck voice's level falls from where it was (30 ms) instead of
 jumping to the new note's envelope. `tools/test_clicks.py` plays at random and looks for jumps.
@@ -62,12 +68,12 @@ instead of the consonants below: [`speech-edges.md`](speech-edges.md).
 **One singer.** The lyric is one line, whatever the voice mode:
 
 - In voice mode Legato, an overlapping note sings the end of the previous syllable
-  (a diphthong's glide, then its coda, full length) and then the new onset (also full length), while
+  (a diphthong's glide, then its coda) and then the new onset, while
   the vowel moves with the legato pitch glide. If the key was lifted just before the next one was
   pressed, whatever is left of the word's end is still sung first, as Poly does with a second voice.
 - In Poly, an overlapping note with a new syllable takes the line over: the voice that was singing
-  ends its syllable at once (its coda, as if released) and the new voice starts after it (up to
-  350 ms later), so the end of "lost" isn't buried under "but". With Detached notes, an overlapping
+  ends its syllable at once (its coda, as if released) and the new voice starts under its last
+  50 ms, so the end of "lost" isn't buried under "but". With Detached notes, an overlapping
   note continues the same vowel on the new voice and the old one fades in 40 ms without its coda,
   which comes at the end of the melisma. Chord notes (within 40 ms) still share a syllable and
   sound together.

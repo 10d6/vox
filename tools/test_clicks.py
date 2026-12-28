@@ -3,7 +3,8 @@
 
     python3 tools/test_clicks.py build/vox_render     # fails if it finds any
 
-A click is a jump the sound around it doesn't explain (a second difference over 14 times its rms nearby).
+A click is a jump the sound around it doesn't explain (a second difference over 14 times its rms nearby,
+with nothing like it within 12 ms: the voice's own pulses come in rows).
 Needs numpy and soundfile.
 """
 import json, os, random, subprocess, sys, tempfile
@@ -20,7 +21,11 @@ def clicks(x,sr):
     d=np.abs(np.diff(x,2)); w=int(.010*sr); c=np.cumsum(np.r_[0,d**2]); out=[]
     for i in np.argsort(-d)[:4000]:
         a,b=max(0,i-w),min(len(d),i+w); g=16; e=(c[b]-c[a]-(c[min(b,i+g)]-c[max(a,i-g)]))/(b-a); r=d[i]/np.sqrt(e+1e-14)
-        if d[i]>2e-3 and r>14: out.append((i/sr,r,d[i]))
+        if d[i]>2e-3 and r>14:
+            # the voice's own pulses are sharp too, but come in rows: a click has no equal within 12 ms
+            m=int(.0015*sr); far=int(.012*sr); near=np.r_[d[max(0,i-far):max(0,i-m)],d[i+m:i+far]]
+            if near.size and near.max()>.6*d[i]: continue
+            out.append((i/sr,r,d[i]))
     out.sort(); m=[]
     for o in out:
         if m and o[0]-m[-1][0]<.004: m[-1]=max(m[-1],o,key=lambda q:q[1])
