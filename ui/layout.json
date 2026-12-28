@@ -51,6 +51,10 @@
           "info": "Length of the consonants. Longer is clearer in a big room or a busy mix (research: 20–35 ms is enough in a dry room, up to ~200 ms helps in reverberation)."
         },
         {
+          "param": "lyric.diction",
+          "info": "Level of the noisy consonants (s, t, k, f…). 0 dB is the measured balance, with word endings already lifted for singing. Raise it if words get lost in a mix."
+        },
+        {
           "param": "lyric.restart",
           "info": "Go back to the first syllable when the DAW starts playing."
         }

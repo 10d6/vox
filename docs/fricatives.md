@@ -25,7 +25,7 @@ noise from the glottis); since M3b they are made as follows.
   lip opening, and a rounded vowel's small one smothered the hiss (/s/ after /u/ was 23 dB weaker
   than after /ɑ/, now ~3 dB; after /ɔ/ 7 dB, now ~5). The vowel's ring/twang/brightness/tuning
   shaping isn't applied under a fricative either.
-- **Level**: on top of the calibrated level, `lyric.diction` (Consonant level, default +6 dB) lifts
+- **Level**: on top of the calibrated level, `lyric.diction` (Consonant level, default 0 dB; +6 dB until the measured transitions) lifts
   the noisy consonants above speech's balance: a final /s/ right after a held vowel is masked at
   speech level ("lost", "was" were inaudible in review).
 - **Onsets**: a syllable that starts a word (a note from silence, or a detached note on a voice
