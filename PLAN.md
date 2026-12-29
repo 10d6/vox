@@ -78,6 +78,15 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   interaction ("level 2"), to try as a separate experiment alongside M3 with before/after
   renders; an A/B page against VocalSet clips when serious tweaking needs the owner's ear.
 
+### Vowels first (owner's decision, 29 December 2026) — PR #14
+- **The focus is performance and the sound of the vowels, with a few consonants.** Full speech is on hold: the
+  lyrics stay as they are, no more work on them for now.
+- `vowel.start`: M, N, L, W, Y, D or B before the vowel, with lyrics off. The vowel controls are greyed out
+  while lyrics are on, where they do nothing.
+- `voice.effort` ([`docs/effort.md`](docs/effort.md)) and `vowel.move` ([`docs/vowel-movement.md`](docs/vowel-movement.md)),
+  sized on real singers (vocadito).
+- Tried and dropped: copying singers' pitch and loudness curves (worse to the owner), slow vowel settling (inaudible).
+
 ### M3: Words (chosen next after M2)
 Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
 - **M3a — lyrics and the voiced phonemes** (PR #8): the Lyrics panel (CMUdict, 2-clause BSD,

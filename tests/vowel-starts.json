@@ -1,0 +1,4 @@
+{"patch": "vowel-mah", "params": {"voiceMode": 2}, "length": 5.2, "events": [
+ {"t": 0.1, "on": 60, "vel": 90}, {"t": 0.8, "off": 60}, {"t": 0.95, "on": 62, "vel": 90}, {"t": 1.75, "on": 64, "vel": 90}, {"t": 1.8, "off": 62},
+ {"t": 2.6, "off": 64}, {"t": 2.75, "on": 60, "vel": 90}, {"t": 4.2, "off": 60}],
+ "expect": {"soundBy": 0.35, "silentAfter": 5.0, "peakBelow": -1}}

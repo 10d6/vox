@@ -24,6 +24,7 @@ Details and sources: [`dynamics.md`](dynamics.md).
 | ID | Name | Range | Default | Notes |
 |---|---|---|---|---|
 | `voice.dynamics` | Dynamics | −24–0 dB | −8 | dB below full voice. Sets the level, and with it Rd, breath noise, vibrato extent and a little pitch drift. CC 1 (mod wheel). Modulatable. |
+| `voice.effort` | Effort variation | 0–2 | 1 | Loudness, brightness and breath wander together ([effort.md](effort.md)). |
 | `voice.velDyn` | Velocity → dynamics | 0–24 dB | 10 | How much the softest key strike takes off the dynamics. |
 | `voice.pitchLevel` | Level per octave | 0–12 dB | 6 | Louder up the singer's range (±1.5 octaves from its middle, by tract length). |
 | `voice.register` | Register | Auto, Chest, Head | Auto | Auto: by pitch for the tract length, per note, with hysteresis in legato. |
@@ -75,6 +76,8 @@ How the lyric is typed and sung: [`lyrics.md`](lyrics.md).
 | `vowel.back` | Front–back | 0–1 | 0.612 (/ɑ/) | Vowel map x: 0 front (/i/), 1 back (/o/). Modulatable. |
 | `vowel.close` | Open–close | 0–1 | 0 (/ɑ/) | Vowel map y: 0 open (/ɑ/), 1 close (/i/). Modulatable. |
 | `vowel.glide` | Vowel glide | 5–300 ms | 40 | Time constant of the tract's move to a new shape. |
+| `vowel.start` | Starts with | Vowel, M, N, L, W, Y, D, B | Vowel | Lyrics off: the consonant before the vowel; a slurred note keeps the vowel. |
+| `vowel.move` | Vowel movement | 0–1 | 0.2 | Slow drift of the first three resonances while a vowel is held ([vowel-movement.md](vowel-movement.md)). |
 | `src.rd` | Pressed–breathy | 0.3–2.7 | 0.8 | Fant's Rd at full voice; softer dynamics (+0.05 per dB) and head voice (+0.3) add to it. CC 74. Modulatable. |
 | `src.breath` | Breath noise | 0–0.5 | 0.05 | Aspiration at full voice: breath-band noise (0.3–3.5 kHz) following the glottal opening, shaped by the tract; rises 3 % per dB softer. Modulatable. |
 | `src.variation` | Variation | 0–1 | 0.5 | Slow random wander of pitch (0.5: ~10 ct at 2–12 Hz, like VocalSet's straight tones), loudness and Rd ([`voice-quality.md`](voice-quality.md)). Modulatable. |
