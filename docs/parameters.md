@@ -15,7 +15,7 @@ Two layers, following the research's control design
   values from their settings through the measured coupling rules (breath
   pressure with pitch, tilt with dynamics…), so the physical parameters
   become each patch's base values rather than being replaced. Still planned:
-  `voice.grit`, `voice.diction`.
+  `voice.grit`. (Diction became `lyric.diction`.)
 
 ## Intent layer (M2a)
 
@@ -54,7 +54,7 @@ Details and sources: [`transitions.md`](transitions.md).
 | `legato.prep` | Preparation | 0–30 ct | 9 | Dip the other way before the glide (which waits 40 ms for it). |
 | `out.gain` | Output | −24–24 dB | 0 | Level after the voice. |
 
-## Lyrics (M3a)
+## Lyrics
 
 How the lyric is typed and sung: [`lyrics.md`](lyrics.md).
 
@@ -62,8 +62,8 @@ How the lyric is typed and sung: [`lyrics.md`](lyrics.md).
 |---|---|---|---|---|
 | `lyric.on` | Lyrics | off/on | off | Sing the lyric, one syllable per note. Off: the Vowel controls choose the vowel. Typing a lyric switches it on. |
 | `lyric.advance` | Next syllable on | Every note, Detached notes | Every note | Detached notes: a note played while another is held keeps the syllable (melisma). |
-| `lyric.consonants` | Consonant length | 0.5–3 × | 1 | Scales every consonant's length. |
-| `lyric.diction` | Consonant level | −6…+12 dB | 0 dB | The noisy consonants (fricatives, stops, affricates, /h/) above speech's level re the vowels (0 dB: LibriSpeech's). Singers project them; at speech level a final /s/ is masked by the vowel before it. |
+| `lyric.consonants` | Consonant length | 0.5–3 × | 1 | Scales every consonant's length, before the playing pace shortens it ([`lyrics.md`](lyrics.md), Pace). |
+| `lyric.diction` | Consonant level | −6…+12 dB | 0 dB | The noisy consonants (fricatives, stops, affricates, /h/) above their measured balance; word endings are already lifted for singing ([`speech-edges.md`](speech-edges.md)). |
 | `lyric.restart` | Restart on play | off/on | on | Back to the first syllable when the host's transport starts. |
 
 ## Physical layer (M1)
@@ -112,3 +112,6 @@ normalised; `tools/make_vowels.py` writes them, with the shapes, into
 `src/dsp/vowels.h`. Between vowels the tract blends the log areas of the
 surrounding three (a Delaunay triangle); outside them it takes the nearest
 edge of the map.
+
+These are the map's points, which the Vowel panel uses. Lyrics put four phonemes elsewhere, for the ear's sake
+([`lyrics.md`](lyrics.md)): AA (0.76, 0.12), AE (0.32, 0.04), EY's start (0.14, 0.32), and the schwa AH0 at /ʌ/.

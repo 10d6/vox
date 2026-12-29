@@ -1,4 +1,7 @@
 models/
+hf/
 out/
 __pycache__/
 *.json
+*.pkl
+lf200.txt

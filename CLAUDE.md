@@ -18,8 +18,13 @@ from CI at milestones.
 4. **Stable identifiers.** Parameter IDs, `synth.json` `id`, `pluginCode`,
    `vendorCode` and `bundleId` never change once released. Patches store real
    units.
-5. **Verify by rendering** before every PR: `--check` passes, and listen to
-   (or look at) the renders when the change is audible.
+5. **Verify by rendering** before every PR: `--check`, `tools/test_singing.py` and
+   `tools/test_clicks.py` pass, and look at the renders when the change is
+   audible. When the owner reports a fault, believe it, reproduce it the way he
+   plays (gaps, overlaps, voice mode, the live page), and add a check that fails
+   on the faulty build. **Read [`docs/lessons.md`](docs/lessons.md) before working
+   on lyrics or judging the voice**: how to measure it, theories already ruled
+   out, known faults.
 6. Escape hatches and custom state (API.md §4, §5a) are the way to do unusual
    things. A feature moves into the kit when a second synth needs it.
 7. **Porting a browser sketch?** Use the Web Audio blocks (`sk::wa`, API.md
@@ -47,7 +52,9 @@ from CI at milestones.
     means re-running `vox_tuning --write src/dsp/tuning.h`; any change to the
     singer, the tract or `src/dsp/phonemes.h` (even to how randomness is drawn)
     means re-running `vox_phonemes --write src/dsp/phoneme_levels.h` (consonant
-    levels and fricative spectra). CI's `--check` steps fail otherwise. (`shaping.h` includes `tuning.h`: if it's missing,
+    levels and fricative spectra). `src/dsp/speech_units_data.h`
+    (tools/make_speech_units.py) comes from recordings and has the glottal source
+    divided out: a new source spectrum means remaking it (docs/speech-edges.md). CI's `--check` steps fail otherwise. (`shaping.h` includes `tuning.h`: if it's missing,
     restore it from git before building the tool.)
 
 ## Fresh workspace
@@ -72,16 +79,27 @@ cmake -S . -B build -G Ninja && cmake --build build
 ./build/vox_render --check . --out build/renders
 ./build/vox_render tests/chord.json --out x.wav
 ./build/vox_render --params
+python3 tools/test_singing.py build/vox_render   # word endings, delay, vowels: the faults the owner has heard
+python3 tools/test_clicks.py build/vox_render    # clicks in random playing
+python3 tools/compare_renders.py <old vox_render> build/vox_render   # is the sound bit-identical? (kit updates, refactors)
+python3 tools/plot_words.py out.png "L AO1 S T" build/vox_render      # spectrograms, several builds side by side
 python3 synthkit/tools/stress.py build/vox_render 300   # random playing: every note must stop (API.md §10; effects' mix at 0)
 
 # browser page (API.md §11)
 cmake -S . -B build-web -G Ninja -DCMAKE_TOOLCHAIN_FILE=synthkit/cmake/wasm32-wasi.cmake && cmake --build build-web
 node synthkit/web/test/browser-test.cjs build-web/web/vox.html build-web/test tests/chord.json
 node synthkit/web/test/bench-web.cjs build-web/web/vox.html tests/chord.json   # browser speed
+node tools/record_page.cjs build-web/web/vox.html out.wav "kept light boat" legato   # key presses on the live page, recorded
 
 # plugins (API.md §12)
 cmake -S . -B build-plugin -G Ninja -DSYNTHKIT_PLUGIN=ON -DSYNTHKIT_WEB_UI_DIR=$PWD/build-web/web && cmake --build build-plugin
 ```
+
+## Are the words understood?
+
+`tools/intelligibility/` scores Vox with speech recognisers (README there; 1.2 GB of
+models, so not in CI). Run `lines.py` with the old and new builds after any
+change to lyrics, at a slow and a fast `--step`.
 
 ## CI
 
