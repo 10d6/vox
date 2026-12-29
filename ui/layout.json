@@ -16,6 +16,10 @@
           "info": "How much a soft key strike takes off the dynamics (dB at the softest velocity)."
         },
         {
+          "param": "voice.effort",
+          "info": "How much the singer's effort wavers: loudness and brightness rise and fall together. 1 is what real held notes do; 0 is perfectly steady."
+        },
+        {
           "param": "voice.pitchLevel",
           "info": "How much louder the voice gets per octave up its range, as singers push more breath on high notes (8–9 dB per octave measured; 0 keeps every note equal)."
         },
@@ -78,11 +82,11 @@
           "param": "vowel.close"
         },
         {
-          "param": "vowel.glide"
+          "param": "vowel.start",
+          "info": "The sound each note starts with, before the vowel. A slurred (legato) note keeps the vowel. Lyrics off only."
         },
         {
-          "param": "vowel.settle",
-          "info": "With lyrics: how slowly a vowel settles after its consonant, as a singer's does. Shorter for quick syllables, and off when they come faster than about two a second."
+          "param": "vowel.glide"
         },
         {
           "param": "vowel.move",
@@ -216,5 +220,31 @@
       "kit": "voices"
     }
   ],
-  "keyboard": true
+  "keyboard": true,
+  "enabledWhen": {
+    "vowel.back": {
+      "when": {
+        "not": {
+          "param": "lyric.on"
+        }
+      },
+      "why": "The lyrics choose the vowels. Turn Lyrics off to play vowels yourself."
+    },
+    "vowel.close": {
+      "when": {
+        "not": {
+          "param": "lyric.on"
+        }
+      },
+      "why": "The lyrics choose the vowels. Turn Lyrics off to play vowels yourself."
+    },
+    "vowel.start": {
+      "when": {
+        "not": {
+          "param": "lyric.on"
+        }
+      },
+      "why": "The lyrics choose the vowels. Turn Lyrics off to play vowels yourself."
+    }
+  }
 }

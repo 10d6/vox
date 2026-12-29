@@ -17,28 +17,11 @@ up to D4, LPC), 17 for the spectrum. Vox: the median of four vowels on two of th
 resonances, by widening the tract along cos((2n - 1) pi x / L), which moves resonance n and hardly the
 others. The owner's ear: about 0.2 adds colour and stays natural, more transforms the vowels. 0.2 is the default.
 
-## Settling
+## Tried and taken out: settling
 
-Most of the movement in real singing isn't random: it is the way out of the consonant.
-
-| dB from the note's mid-vowel, after its start | 0.05 s | 0.1 s | 0.15 s | 0.2 s | 0.3 s |
-|---|---|---|---|---|---|
-| Real singers (vocadito) | 5.3 | 4.7 | 4.0 | 3.3 | 2.2 |
-| Vox before | 3.0 | 1.8 | 0.8 | 0.6 | 0.5 |
-| Vox, settling 200 ms and movement 0.2 | 6.3 | 2.6 | 2.4 | 2.0 | 1.7 |
-
-`vowel.settle` (lyrics only): from the start of an onset unit's vowel, what is left of the measured way to
-its last frame decays with this time constant, over the held vowel's spectrum, instead of at speech's pace.
-
-- It shrinks with the time since the last syllable: full from 0.9 s, off at 0.45 s. Without that, quick
-  lines lost words (0.55 s per syllable: 83 and 83 of 93 right became 79 and 72).
-- As shipped, words right of 93 by two Whisper sizes, before and after: 0.35 s per syllable 81/76 and 78/73;
-  0.55 s 81/83 and 82/79; 1 s 88/81 and 89/82.
-- The vowel's start needs 900-3000 Hz as well as 200-1500 Hz to have arrived: m, n and l are loud low down,
-  and "amazing" lost its m.
-- Tried and dropped: a lean of the held vowel towards the syllable's ending. No change in words.
-- Not done: singers also leave a vowel early (4.4 dB off 0.1 s before its end). A live note's end isn't known
-  in advance; DAW look-ahead could do it.
+Real singers take about 0.3 s to settle into a vowel after its consonant (4.7 dB from the note's mid-vowel at
+0.1 s, 2.2 at 0.3 s); Vox takes 0.1 s (1.8, 0.5). Stretching the way out of the measured speech transitions
+closed part of the gap, but the owner couldn't hear it, it cost a third more CPU and it blurred quick words.
 
 ## Limits
 
