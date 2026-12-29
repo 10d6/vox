@@ -191,6 +191,13 @@ struct VoxVoice : Voice {
   float delayLine[256] = {};
   int delayPos = 0;
   vox::Rng edgeRng;
+  // The held vowel's slow movement (vowel.move): a course across the note plus a wander, for each
+  // of the first three resonances. docs/vowel-movement.md.
+  vox::Rng moveRng;
+  float moveFrom[3] = {}, moveTo[3] = {}, moveWander[3] = {}, moveNow[3] = {};
+  float moveAge = 0.f, moveHop = 0.f, movedBy = 0.f;
+  void startMovement();
+  bool stepMovement(float amount, float dt);
 };
 
 struct Vox : Synth {
@@ -198,7 +205,7 @@ struct Vox : Synth {
   Param dynamics, velDyn, pitchLevel, reg, support, bright, ring, twang, tuning, tuneAmt;
   Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
-  Param length, back, close, glide, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
+  Param length, back, close, glide, move, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
   // Lyrics
   Param lyricOn, lyricAdvance, lyricConsonants, lyricDiction, lyricRestart, envRelease;
   Custom<vox::Lyric> lyric;
@@ -326,6 +333,7 @@ struct Vox : Synth {
     back = b.add("vowel.back").name("Front–back").range(0, 1).def(0.612).modulatable().group("Vowel");
     close = b.add("vowel.close").name("Open–close").range(0, 1).def(0).modulatable().group("Vowel");
     glide = b.add("vowel.glide").name("Vowel glide").range(5, 300).log().def(40).unit("ms").group("Vowel");
+    move = b.add("vowel.move").name("Vowel movement").range(0, 1).def(0).modulatable().group("Vowel");
     rd = b.add("src.rd").name("Pressed–breathy").range(0.3, 2.7).def(0.8).modulatable().cc(74).group("Source");
     breath = b.add("src.breath").name("Breath noise").range(0, 0.5).def(0.05).modulatable().group("Source");
     variation = b.add("src.variation").name("Variation").range(0, 1).def(0.5).modulatable().group("Source");
@@ -357,6 +365,38 @@ void VoxVoice::prepare(const PrepareInfo& info) {
   sr = static_cast<float>(info.sampleRate);
   singer.prepare(sr, 1);
   fresh = true;
+}
+
+// Real singers' resonances move by 1-2 semitones over a held note (docs/vowel-movement.md); one that
+// holds still sounds synthetic. Widening a closed-open tube along cos((2n - 1) pi x / L) moves its
+// n-th resonance and hardly the others (Schroeder 1967), so each gets its own size (log area).
+constexpr float kMoveCourse[3] = {0.46f, 0.46f, 0.26f};
+constexpr float kMoveWander[3] = {0.15f, 0.12f, 0.12f};
+constexpr float kMoveCourseTime = 0.7f;   // s: how soon the course reaches its end
+constexpr float kMoveWanderTime = 0.35f;  // s
+constexpr float kMoveHop = 0.01f;         // s between updates of the shape
+
+void VoxVoice::startMovement() {  // a new note goes on from where the last one had got to
+  for (int k = 0; k < 3; ++k) {
+    moveFrom[k] = moveAge > 0.f && !fresh ? moveNow[k] - kMoveWander[k] * moveWander[k] : -kMoveCourse[k] * moveRng.gauss();
+    moveTo[k] = (moveFrom[k] > 0.f ? -1.f : 1.f) * kMoveCourse[k] * std::fabs(moveRng.gauss());
+    moveNow[k] = moveFrom[k] + kMoveWander[k] * moveWander[k];
+  }
+  moveAge = moveHop = 0.f;
+}
+
+bool VoxVoice::stepMovement(float amount, float dt) {
+  moveAge += dt;
+  moveHop += dt;
+  if (amount <= 0.f || moveHop < kMoveHop) return false;
+  const float keep = std::exp(-moveHop / kMoveWanderTime), w = std::exp(-moveAge / kMoveCourseTime);
+  const float kick = std::sqrt(1.f - keep * keep);
+  for (int k = 0; k < 3; ++k) {
+    moveWander[k] = keep * moveWander[k] + kick * moveRng.gauss();
+    moveNow[k] = moveTo[k] + (moveFrom[k] - moveTo[k]) * w + kMoveWander[k] * moveWander[k];
+  }
+  moveHop = 0.f;
+  return true;
 }
 
 void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
@@ -407,6 +447,9 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     voiced.clear(); noisy.clear();
     edgeOn = false; edgeSeg = -1; hopLeft = 0; probeDirty = true;
     edgeRng.s = rng().next() | 1u;
+    moveRng.s = (edgeRng.s * 2654435761u) | 1u;  // derived, so the other streams are as before
+    moveWander[0] = moveWander[1] = moveWander[2] = 0.f;
+    startMovement();
     if (!continueVowel) addOnset(syl);
     fit(0, nSegs, budget(kOnsetBudget));
     addNucleus();
@@ -415,6 +458,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     ampFloor = amp;
     pendingChange = true;  // sounding already (legato, a retrigger or a steal): a pitch transition
     singer.legatoChange();
+    startMovement();
     if (idx != sylIndex || idx < 0 || wasReleased) {
       // a new syllable (or the same one sung again after a release): the end of the one before (a
       // diphthong's glide, the coda), then this one's onset, then its vowel
@@ -726,6 +770,8 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     c = second && v.back2 >= 0.f ? v.close2 : v.close;
     if (consonant && cur.role == kConsonant && phone->back >= 0.f) { b = phone->back; c = phone->close; }
   }
+  const float moving = ctx.get(synth.move);
+  if ((stepMovement(moving, dt) && !consonant) || (moving <= 0.f && movedBy > 0.f)) shaped.bend = -9.f;  // reshape
   if (std::fabs(b - back) > 1e-4f || std::fabs(c - close) > 1e-4f) {
     back = b; close = c;
     vw = vox::locateVowel(back, close);
@@ -766,6 +812,12 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     // fricative takes the plain vowel's shape, as in calibration
     const bool fricative = consonant && cur.role == kConsonant && phone->fricCm >= 0.f;
     if (!fricative) vox::applyShaping(areas, length, shaped);
+    movedBy = consonant ? 0.f : moving;
+    if (movedBy > 0.f)
+      for (int i = 0; i < vox::kVowelSections; ++i) {
+        const float x = 3.14159265f * (float(i) + 0.5f) / float(vox::kVowelSections);
+        areas[i] *= std::exp(moving * (moveNow[0] * std::cos(x) + moveNow[1] * std::cos(3.f * x) + moveNow[2] * std::cos(5.f * x)));
+      }
     if (consonant && cur.role == kConsonant) vox::ph::applyGesture(*phone, areas, length);
     tract.setTarget(areas, vox::kVowelSections);
     probeDirty = true;

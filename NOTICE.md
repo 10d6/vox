@@ -79,3 +79,6 @@ Multi-Speaker English TTS Dataset (E. Bakhturina, V. Lavrukhin, B. Ginsburg, Y. 
 arXiv:2104.01497, http://www.openslr.org/109), licensed under the Creative Commons Attribution 4.0
 International licence (https://creativecommons.org/licenses/by/4.0/). Changed: the recordings were cut
 into speech transitions, analysed into band spectra and selected. No endorsement is implied.
+
+- **vocadito** (Bittner et al., 2021), CC BY 4.0, https://zenodo.org/records/5578807: how far held vowels' resonances
+  move sets the size of the Vowel movement control. Measured and adapted; no audio is included.

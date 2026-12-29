@@ -79,6 +79,10 @@
         },
         {
           "param": "vowel.glide"
+        },
+        {
+          "param": "vowel.move",
+          "info": "How far the mouth shape drifts while a vowel is held. Half is about right for words; full is as much as real singers' notes move, and starts to blur them."
         }
       ]
     },
