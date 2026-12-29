@@ -78,11 +78,12 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   interaction ("level 2"), to try as a separate experiment alongside M3 with before/after
   renders; an A/B page against VocalSet clips when serious tweaking needs the owner's ear.
 
-### Vowel movement (during M3) — for the owner to judge
-- Held vowels were frozen; real singers' resonances move 1-2 semitones over a note. `vowel.move` adds
-  that, off by default. Sized on vocadito, not on a neural singer. [`docs/vowel-movement.md`](docs/vowel-movement.md).
-- Copying singers' pitch and loudness curves onto Vox (tried offline) sounded worse to the owner: the
-  tone comes first. Open: movement led by the consonants around the vowel, instead of at random.
+### Vowel movement and settling (during M3) — PR #14
+- Held vowels were frozen and arrived in 0.1 s; singers' take about 0.3 s and keep moving. `vowel.settle`
+  slows the way out of the consonant (less when playing fast), `vowel.move` adds a little random drift (the
+  owner likes about 0.2). Sized on vocadito, not on a neural singer. [`docs/vowel-movement.md`](docs/vowel-movement.md).
+- Copying singers' pitch and loudness curves onto Vox (tried offline) sounded worse to the owner.
+- Open: leaving the vowel early, which needs look-ahead.
 
 ### M3: Words (chosen next after M2)
 Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).

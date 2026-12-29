@@ -81,8 +81,12 @@
           "param": "vowel.glide"
         },
         {
+          "param": "vowel.settle",
+          "info": "With lyrics: how slowly a vowel settles after its consonant, as a singer's does. Shorter for quick syllables, and off when they come faster than about two a second."
+        },
+        {
           "param": "vowel.move",
-          "info": "How far the mouth shape drifts while a vowel is held. Half is about right for words; full is as much as real singers' notes move, and starts to blur them."
+          "info": "How far the mouth shape drifts at random while a vowel is held. A little (0.2) adds colour; a lot changes the vowels."
         }
       ]
     },

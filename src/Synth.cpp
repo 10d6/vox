@@ -84,6 +84,11 @@ constexpr float kClosureGlide = 12.f, kNarrowGlide = 25.f, kVowelFromConsonant =
 constexpr float kEdgeMorph = 0.05f;        // s: a unit's spectrum reaches the tract's over this
 constexpr float kEdgeJoin = 0.02f;         // s: one unit runs into the next
 constexpr float kEdgeIn = 0.02f, kEdgeOut = 0.04f;  // s: tract -> unit, unit -> tract hand-over
+// Settling (docs/vowel-movement.md) [T]
+constexpr float kVowelDrop = 8.f;          // dB under the held vowel: where the consonant begins
+constexpr float kSettleMost = 15.f;        // dB: the most any band is off the held vowel
+constexpr float kSettleLevelTime = 0.025f; // s: the loudness arrives sooner than the shape
+constexpr float kSettleFast = 0.45f, kSettleSlow = 0.9f, kSettleLeast = 0.f;  // s between syllables: brisk ... unhurried
 constexpr float kEntryFade = 0.01f, kRestrikeFall = 0.03f;  // s: no clicks when a note follows a release [T]
 constexpr float kFadeDb = 60.f;            // the release fades this far over env1.release
 
@@ -196,6 +201,17 @@ struct VoxVoice : Voice {
   vox::Rng moveRng;
   float moveFrom[3] = {}, moveTo[3] = {}, moveWander[3] = {}, moveNow[3] = {};
   float moveAge = 0.f, moveHop = 0.f, movedBy = 0.f;
+  // The vowel's settling (vowel.settle): what is left of the way out of the onset, over the held
+  // vowel's spectrum, dB per band. docs/vowel-movement.md.
+  float settleBy[vox::edge::kBands] = {}, settleLevel = 0.f;
+  float heldDb[vox::edge::kBands] = {};
+  float settleTime = 0.f;     // s; 0 is off
+  float pace = 10.f;          // s since the last syllable
+  int vowelFrame = 0;         // an onset unit's vowel starts here; an ending's has left by here
+  bool settling = false, vowelIn = false;
+  void readWarped(int unit, int frame, float* v) const;
+  void findVowel(int unit);
+  void settle(const Seg& cur, float dt);
   void startMovement();
   bool stepMovement(float amount, float dt);
 };
@@ -205,7 +221,7 @@ struct Vox : Synth {
   Param dynamics, velDyn, pitchLevel, reg, support, bright, ring, twang, tuning, tuneAmt;
   Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
-  Param length, back, close, glide, move, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
+  Param length, back, close, glide, move, settleMs, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
   // Lyrics
   Param lyricOn, lyricAdvance, lyricConsonants, lyricDiction, lyricRestart, envRelease;
   Custom<vox::Lyric> lyric;
@@ -333,7 +349,8 @@ struct Vox : Synth {
     back = b.add("vowel.back").name("Front–back").range(0, 1).def(0.612).modulatable().group("Vowel");
     close = b.add("vowel.close").name("Open–close").range(0, 1).def(0).modulatable().group("Vowel");
     glide = b.add("vowel.glide").name("Vowel glide").range(5, 300).log().def(40).unit("ms").group("Vowel");
-    move = b.add("vowel.move").name("Vowel movement").range(0, 1).def(0).modulatable().group("Vowel");
+    settleMs = b.add("vowel.settle").name("Vowel settling").range(0, 400).def(200).unit("ms").group("Vowel");
+    move = b.add("vowel.move").name("Vowel movement").range(0, 1).def(0.2).modulatable().group("Vowel");
     rd = b.add("src.rd").name("Pressed–breathy").range(0.3, 2.7).def(0.8).modulatable().cc(74).group("Source");
     breath = b.add("src.breath").name("Breath noise").range(0, 0.5).def(0.05).modulatable().group("Source");
     variation = b.add("src.variation").name("Variation").range(0, 1).def(0.5).modulatable().group("Source");
@@ -406,6 +423,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   // the voice singing the line ends its syllable first and this one starts after its coda. Chord
   // notes share a syllable and don't hand over.
   const float gap = idx >= 0 ? synth.gapFor(n.channel, n.note) : 10.f;
+  if (idx >= 0) pace = gap;
   auto budget = [gap](const Budget& b) { return std::clamp(b.share * gap, b.least, b.most); };
   waitLeft = 0.f;
   handedOver = false;
@@ -445,6 +463,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     loadSyllable(idx);
     nSegs = segIdx = 0;
     voiced.clear(); noisy.clear();
+    settling = vowelIn = false; settleLevel = 0.f;
+    std::fill(settleBy, settleBy + vox::edge::kBands, 0.f);
     edgeOn = false; edgeSeg = -1; hopLeft = 0; probeDirty = true;
     edgeRng.s = rng().next() | 1u;
     moveRng.s = (edgeRng.s * 2654435761u) | 1u;  // derived, so the other streams are as before
@@ -549,6 +569,50 @@ void VoxVoice::addEnding(const vox::Syllable& of, bool prev) {
 }
 
 // One 5 ms frame of the speech transitions: designs the filters' next targets.
+// How loud a voiced frame is where vowels carry (200-1500 Hz): enough to tell vowel from consonant.
+inline float vowelBandsDb(const float* v, float lo = 200.f, float hi = 1500.f) {
+  const int a = int(vox::edge::bandOf(lo)) + 1, z = int(vox::edge::bandOf(hi));
+  float t = 0.f;
+  for (int b = a; b <= z; ++b) t += v[b];
+  return t / float(z - a + 1);
+}
+
+void VoxVoice::readWarped(int unit, int frame, float* v) const {
+  vox::edge::Frame raw;
+  vox::units::read(unit, frame, frame, raw);
+  for (int b = 0; b < vox::edge::kBands; ++b) {
+    const float p = warpBand[b]; const int i = std::min(int(p), vox::edge::kBands - 2);
+    v[b] = raw.v[i] + (p - float(i)) * (raw.v[i + 1] - raw.v[i]);
+  }
+}
+
+// Where the unit's vowel begins (an onset) or has ended (an ending).
+void VoxVoice::findVowel(int unit) {
+  const auto& u = vox::units::kUnits[unit];
+  vox::edge::Frame f;
+  const int n = u.frames, join = u.onset ? n - 1 : 0, step = u.onset ? -1 : 1;
+  vox::units::read(unit, join, join, f);
+  const float held = vowelBandsDb(f.v), upper = vowelBandsDb(f.v, 900.f, 3000.f);  // (m, n and l are loud, but only low down)
+  int at = join;
+  while (at + step >= 0 && at + step < n) {
+    vox::units::read(unit, at + step, at + step, f);
+    if (vowelBandsDb(f.v) < held - kVowelDrop || vowelBandsDb(f.v, 900.f, 3000.f) < upper - kVowelDrop) break;
+    at += step;
+  }
+  vowelFrame = u.onset ? std::min(at + 2, n - 1) : std::max(at - 1, 1);
+}
+
+void VoxVoice::settle(const Seg& cur, float dt) {
+  const float keep = std::exp(-dt / settleTime);
+  float most = 0.f;
+  for (int b = 0; b < vox::edge::kBands; ++b) {
+    settleBy[b] *= keep;
+    most = std::max(most, std::fabs(settleBy[b]));
+  }
+  settleLevel *= std::exp(-dt / kSettleLevelTime);
+  settling = most > 0.4f && cur.role != kConsonant && cur.role != kAspiration;
+}
+
 void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
   using namespace vox::edge;
   if (probeDirty && (segIdx != edgeSeg || ++probeAge >= 10)) {  // (within a segment, at most every 50 ms)
@@ -558,6 +622,13 @@ void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
   }
   const bool newSeg = segIdx != edgeSeg;
   if (newSeg) { frameFrom = frameNow; edgeSeg = segIdx; }
+  const float hop = kFrameSec;
+  if (settleTime > 0.f) {
+    if (newSeg && cur.role == kEdge) { findVowel(cur.unit); vowelIn = false; }
+    settle(cur, hop);
+    const float near = 1.f - std::exp(-hop / 0.03f);  // the probe's steps, smoothed
+    for (int b = 0; b < kBands; ++b) heldDb[b] = cur.role == kEdge ? tractDb[b] : heldDb[b] + near * (tractDb[b] - heldDb[b]);
+  }
   Frame want;
   if (cur.role == kEdge) {
     const auto& u = vox::units::kUnits[cur.unit];
@@ -587,12 +658,29 @@ void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
     const float ms = kEdgeMorph / kFrameSec;
     const float x = u.onset ? 1.f - (n - 1.f - pos) / std::min(ms, 0.4f * n) : 1.f - (pos - 2.f) / std::min(ms, 0.4f * n);
     const float m = smoothstep01(x);
+    if (settleTime > 0.f && u.onset && int(pos + 0.5f) >= vowelFrame) {
+      // From the vowel's start on, the way still to go (this frame to the unit's last) takes its
+      // own, slower time; the rest of the unit is its last frame.
+      float last[kBands];
+      readWarped(cur.unit, u.frames - 1, last);
+      if (!vowelIn) {
+        vowelIn = true;
+        settleLevel = vowelBandsDb(want.v) - vowelBandsDb(last);
+        for (int b = 0; b < kBands; ++b) settleBy[b] = std::clamp(want.v[b] - last[b] - settleLevel, -kSettleMost, kSettleMost);
+      }
+      std::copy(last, last + kBands, want.v);
+    }
+    const float leaving = settleTime <= 0.f ? 0.f : u.onset ? (vowelIn ? 1.f : 0.f) : 1.f - smoothstep01(pos / float(std::max(vowelFrame / 2, 4)));
     for (int b = 0; b < kBands; ++b) {
       want.v[b] = std::max(kFloorDb, want.v[b] + g + m * (tractDb[b] - want.v[b] - g));
+      if (leaving > 0.f) want.v[b] += leaving * (settleBy[b] + settleLevel);
       want.n[b] = std::max(kFloorDb, want.n[b] + noiseGain + dict - 60.f * m);
     }
   } else {
-    for (int b = 0; b < kBands; ++b) { want.v[b] = tractDb[b]; want.n[b] = kFloorDb; }
+    for (int b = 0; b < kBands; ++b) {
+      want.v[b] = settling ? heldDb[b] + settleBy[b] + settleLevel : tractDb[b];
+      want.n[b] = kFloorDb;
+    }
   }
   // run on from where the last segment left off
   const float j = snapEdge ? 1.f : std::min(1.f, segAge / kEdgeJoin);
@@ -928,6 +1016,9 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   std::fill(buf, buf + out.frames, 0.f);
   // Speech transitions: on from the first measured edge until the vowel has been handed back.
   const bool edge = cur.role == kEdge;
+  // quick syllables have no time to settle: the next consonant would come first
+  settleTime = 0.001f * ctx.get(synth.settleMs) * std::clamp((pace - kSettleFast) / (kSettleSlow - kSettleFast), kSettleLeast, 1.f);
+  if (settleTime < 0.001f) { settleTime = 0.f; settling = false; }
   if (edge && !edgeOn) {
     edgeOn = true;
     hopLeft = 0;
@@ -947,7 +1038,8 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     voiced.process(tap, wet, out.frames);
     noisy.process(hiss, wet, out.frames);
     const int delay = std::clamp(int(tractDelay), 0, 255);
-    const float want = edge ? 0.f : 1.f, rate = 1.f / ((edge ? kEdgeIn : kEdgeOut) * sr);
+    const bool layer = edge || (settling && settleTime > 0.f);
+    const float want = layer ? 0.f : 1.f, rate = 1.f / ((layer ? kEdgeIn : kEdgeOut) * sr);
     for (int i = 0; i < out.frames; ++i) {
       delayLine[delayPos] = wet[i];
       const float w = delayLine[(delayPos - delay) & 255];
@@ -956,7 +1048,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       const float s = tractShare * tractShare * (3.f - 2.f * tractShare);
       buf[i] = s * buf[i] + (1.f - s) * w;
     }
-    if (!edge && tractShare >= 1.f) edgeOn = false;
+    if (!layer && tractShare >= 1.f) edgeOn = false;
   }
   const float a = 1.f - std::exp(-1.f / (kGuardTime * sr));
   // (held through a measured transition: letting go in a stop's silence would make its burst jump)
