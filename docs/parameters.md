@@ -62,15 +62,20 @@ Details and sources: [`techniques.md`](techniques.md). Held keys: C1 scoop, D1 f
 
 | ID | Name | Range | Default | Notes |
 |---|---|---|---|---|
-| `scoop.when` | Scoop | Held key, Every start | Held key | Every start: each note that isn't slurred. |
-| `scoop.depth` | Scoop depth | 50–700 ct | 200 | How far below the note it starts. |
-| `scoop.time` | Scoop time | 50–500 ms | 160 | |
+| `scoop.when` | Scoop | Held key, Every start, Phrase starts, Hard notes | Held key | Phrase starts: after 0.3 s of rest. |
+| `scoop.above` | Hard from | 1–127 | 100 | The velocity from which a note is hard, for Hard notes. |
+| `scoop.from` | Scoop from | Set depth, Scale note | Set depth | Scale note: the next one down in `run.key`, `run.scale`. |
+| `scoop.depth` | Scoop depth | 50–700 ct | 200 | How far below the note it starts. Modulatable. |
+| `scoop.time` | Scoop time | 50–500 ms | 160 | Modulatable. |
+| `scoop.shape` | Scoop shape | −1–1 | 0 | Leaves the low note early (−1) or late (+1). Modulatable. |
+| `scoop.velocity` | Velocity → scoop | −1–1 | 0 | Harder notes scoop deeper (or less deep). |
+| `scoop.vary` | Scoop variation | 0–1 | 0.3 | 1: as varied as 40 recorded songs. |
 | `fall.when` | Fall | Held key, Every end | Held key | |
 | `fall.depth` | Fall depth | 100–1200 ct | 500 | |
-| `fall.time` | Fall time | 100–1000 ms | 350 | Also how long the note takes to die away in it. |
+| `fall.time` | Fall time | 100–1000 ms | 350 | The note dies away with it. |
 | `run.when` | Run | Held key, Every slur | Held key | Mono or Legato voicing. |
-| `run.key` | Run key | C … B | C | |
-| `run.scale` | Run scale | Major, Minor, Major pentatonic, Minor pentatonic, Blues, Chromatic | Major pentatonic | |
+| `run.key` | Key | C … B | C | |
+| `run.scale` | Scale | Major, Minor, Major pentatonic, Minor pentatonic, Blues, Chromatic | Major pentatonic | |
 | `run.speed` | Run speed | 4–14 /s | 9 | Notes a second. |
 
 ## Lyrics

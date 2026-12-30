@@ -24,7 +24,7 @@ Five VocalSet singers' slow and fast scales were measured, and Vox was made to s
 ## The keys
 
 Held, below the playing range (`keyswitches` in `synth.json`); they make no sound. Each technique can also
-be set to every note in the Techniques panel, except the straight tone (use `vib.depth` at 0).
+be set to every note in the Scoop and Falls and runs panels, except the straight tone (use `vib.depth` at 0).
 
 | Key | Does |
 |---|---|
@@ -36,7 +36,13 @@ be set to every note in the Techniques panel, except the straight tone (use `vib
 - **Scoop:** 200 cents over 160 ms by default. In vocadito (40 songs, 165 entries) 21 % of entries start more than
   80 cents low; the depth's quartiles are 98, 132 and 180 cents, and the time's 64, 116 and 154 ms [V]. The default
   is at the deep end so that asking for one is heard [T].
-- **Fall:** 500 cents over 350 ms [T]. Vocadito has one clear fall in 224 note ends, so nothing to measure.
+  - *Which notes* (`scoop.when`): the held key, every start, phrase starts (after 0.3 s with no key down [T]; a chord
+    counts as one start), or hard notes (from velocity `scoop.above`, slurred or not). C1 works in all of them.
+  - *From where* (`scoop.from`): a set depth, or the next note down in `run.key` and `run.scale`.
+  - *How* : `scoop.shape` leaves the low note early or late; `scoop.velocity` ties depth to how hard a note is played
+    (up to about ×1.5 at full velocity); `scoop.vary` at 1 spreads depth and time as widely as vocadito's quartiles do [V].
+  - A gap under 80 ms counts as a slur: the scoop dips under the note before, or a leap up would hide it [T].
+- **Fall:** 500 cents over 350 ms, faded 60 dB in 1.25 times that (1.8 lingered) [T]. Vocadito has one clear fall in 224 note ends, so nothing to measure.
 - **Run:** needs Mono or Legato voicing. `run.key` and `run.scale` give the notes (24 at most), `run.speed` the pace;
   the steps vary by 7 % in length and the last is held 1.3 times as long [T]. A new key takes over from wherever the
   run has got to. It is one voice sliding, the same way as a slur played by hand.

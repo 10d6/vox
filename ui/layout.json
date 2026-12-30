@@ -210,11 +210,19 @@
       ]
     },
     {
-      "title": "Techniques",
+      "title": "Scoop",
       "controls": [
         {
           "param": "scoop.when",
-          "info": "Start a note from below and slide up into it. Held key: only while you hold C1. Every start: every note that isn't slurred."
+          "info": "Which notes start low and slide up. Holding C1 always works. Every start: each note that isn't slurred. Phrase starts: only after a rest of 0.3 s. Hard notes: those you play harder than Hard from, slurred or not."
+        },
+        {
+          "param": "scoop.above",
+          "info": "The velocity (1 to 127) from which a note counts as hard, for Hard notes."
+        },
+        {
+          "param": "scoop.from",
+          "info": "Set depth: from as far below as Scoop depth says. Scale note: from the next note down in the Key and Scale below, always in tune with the song."
         },
         {
           "param": "scoop.depth",
@@ -224,6 +232,23 @@
           "param": "scoop.time",
           "info": "How long a scoop takes (65 to 155 ms in the same songs)."
         },
+        {
+          "param": "scoop.shape",
+          "info": "Left: leaves the low note at once and eases into the new one. Right: stays low, then rises late."
+        },
+        {
+          "param": "scoop.velocity",
+          "info": "Right: harder notes scoop deeper, softer ones less. Left: the other way round. Only with Set depth."
+        },
+        {
+          "param": "scoop.vary",
+          "info": "How much depth and length change from one scoop to the next. At 1, as much as in the 40 songs."
+        }
+      ]
+    },
+    {
+      "title": "Falls and runs",
+      "controls": [
         {
           "param": "fall.when",
           "info": "Let the pitch drop away as the note ends. Held key: only while you hold D1."
@@ -242,11 +267,11 @@
         },
         {
           "param": "run.key",
-          "info": "The key of the run's scale."
+          "info": "The key of the scale that runs, and scoops from a Scale note, use."
         },
         {
           "param": "run.scale",
-          "info": "The notes a run goes through."
+          "info": "The notes a run goes through, and that a scoop from a Scale note starts on."
         },
         {
           "param": "run.speed",
