@@ -16,7 +16,7 @@ Five VocalSet singers' slow and fast scales were measured, and Vox was made to s
 | Pitch speed in fast runs' slides, semitones/s | 49 | 33 | 42 |
 
 - **The slide follows the playing:** 0.45 of the time since the last note, at least 35 ms and at most
-  `legato.time` [T, against V: fast passages have a median 0.105 s between notes].
+  96, all scaled by `legato.time` / 96 [T, against V: fast passages have a median 0.105 s between notes].
 - **The dip before a slide** (`legato.prep`) waits 15 ms, not 40, and only after a note longer than 0.3 s.
 - **A small sag** of 1.6 dB after the change, gone in 0.22 s [V for the size].
 - **Level per octave** follows the pitch as sung, so it no longer jumps ahead of the slide.

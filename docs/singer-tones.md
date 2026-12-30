@@ -32,8 +32,16 @@ and noise spectra at 48 mel-spaced frequencies, each fitted as
 | Tract length | stretches the spectrum, against 14.6 cm (women) and 17.5 cm (men) |
 | Ring, brightness | an EQ: at 3 kHz, and over 1 kHz |
 | Pressed-breathy, breath | the source, as ever; dynamics no longer move Rd |
-| Vowel movement | shifts the first three resonances |
-| Twang, resonance tuning, nasal | nothing (greyed out) |
+| Vowel movement | shifts the first three resonances (more than in proportion: 0.2 is as it was, 1 about twice) |
+| Vowel glide | how fast the tone follows the vowel chart |
+| Onset | below 0, her breath leads the voice by up to 90 ms; above 0 less bloom, and past 0.3 a sharper, brighter attack |
+| Register | nothing where she'd use that register anyway; forced, Rd and a tilt of 3.5 dB an octave over 1 kHz [set by ear] |
+| Twang, resonance tuning, nasal | nothing, the level included (greyed out) |
+
+`tools/test_settings.py` renders every setting at both ends on two singers: each must do something, or be greyed out
+and do nothing. It exists because the owner couldn't hear the articulation settings, and was right: a breathy onset
+was 90 ms of silence, a hard one was slowed by the soft start, Register and Vowel glide did nothing, tract length
+moved the level by 20 dB, and greyed-out settings moved it by up to 3.
 
 The level is the modelled tract's, so dynamics and the balance with consonants are unchanged. Consonants are still
 the tract's, or measured speech with lyrics.
@@ -79,6 +87,11 @@ vowel, and no start opens louder than it holds.
 Two clicks, both louder with harder strikes: the filters still held the old note's last 8 ms, which came up with the new
 level (11-16 dB in 4 ms; the level is now applied after them), and the first 12 ms kept the old vowel's shape
 before the new consonant (below 35 % of the held level the new shape is now taken at once; a slur still runs on).
+
+## A blank first frame
+
+A start from silence took the right shape for 5 ms, then ran on for 15 ms from a "last segment" that was blank, 20 dB
+too loud. The soft start mostly hid it; a hard onset showed a spike five times the note. Every start had it.
 
 ## Limits
 

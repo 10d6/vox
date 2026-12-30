@@ -58,7 +58,7 @@ constexpr float kPrepTime = 0.015f;         // s: with a preparation, the glide 
                                             // pitch dips the other way (the research's dip "before the
                                             // change", as near as a keyboard can come) [T]
 // In quick passages the slide is quicker: a share of the time since the last note (docs/techniques.md).
-constexpr float kSlideShare = 0.45f, kSlideLeast = 0.035f;     // , s
+constexpr float kSlideShare = 0.45f, kSlideLeast = 0.035f, kSlideMost = 0.096f;     // , s
 constexpr float kSagDb = 1.6f, kSagTime = 0.22f;               // the voice gives a little just after a slur, dB, s
 // Techniques (docs/techniques.md)
 constexpr float kFallFade = 1.25f;          // a fall's fade to -60 dB, in fall.times (1.8 lingered)
@@ -112,6 +112,12 @@ constexpr float kStartUnder = 5.f, kHumBreath = 30.f;  // dB
 constexpr float kFitMost = 15.f;           // dB
 constexpr float kGlideHold = 0.03f, kGlideTime = 0.11f, kGlideUnder = 7.f;  // s, s, dB: w and y
 constexpr float kRestartFresh = 0.35f;     // of the held level
+// Onset on a singer's tone. Up to kHardFrom (as far as velocity alone goes at its default) only the bloom
+// shrinks; past it the attack sharpens and starts louder and brighter than the note. Below 0, breath leads.
+constexpr float kHardFrom = 0.3f, kHardRise = 0.008f, kHardAccentDb = 3.f, kHardEdgeDb = 4.f, kHardAccentTime = 0.07f;
+constexpr float kLeadBreathDb = 17.f, kLeadBreathTime = 0.12f;  // the breath's own level in it, over the held note's
+// Settings the singers' tones have built in: what they'd do to the level is left out as well
+constexpr float kToneHeadRd = 0.5f, kToneHeadDb = 3.5f;  // Register forced: Rd, and dB an octave over 1 kHz
 constexpr float kToneRise = 0.04f;         // s: the tone never comes up faster than this
 constexpr float kToneMove = 2.8f;          // semitones of a resonance per unit of tract widening
 constexpr float kEntryFade = 0.01f, kRestrikeFall = 0.03f;  // s: no clicks when a note follows a release [T]
@@ -240,13 +246,18 @@ struct VoxVoice : Voice {
   float glideAge = 0.f, glideDb = 0.f, glideX = 1.f;
   float toneRise[kControlBlock] = {}, ampNow[kControlBlock] = {};
   float toneVoicing = 1.f;            // the onset's rise, on the tone
+  float toneHiss = 0.f, toneLead = 0.f; // the breath's level, and how much of a breathy start is left (0..1)
+  float toneEdge = 0.f;               // a hard start's accent, what is left of it
+  float toneHead = 0.f;               // register forced away from the natural one: -1 chest ... 1 head
+  bool autoHead = false;
+  float hissOut[kControlBlock] = {}, hissRise[kControlBlock] = {};
   float toneAge = 1e3f, toneFrom = 0.f;  // s since the note's start; the level it started from
   float voicedGain = 0.f, noiseGain = 0.f, noteHz = 220.f;
   int unitFrame = 0;          // the last frame played of the current unit
   float tractShare = 1.f;
   float warpBand[vox::edge::kBands] = {};  // where each band reads the speaker's spectrum
   float tap[kControlBlock] = {}, hiss[kControlBlock] = {}, wet[kControlBlock] = {};
-  float delayLine[256] = {};
+  float delayLine[256] = {}, delayHiss[256] = {};
   int delayPos = 0;
   vox::Rng edgeRng;
   // The held vowel's slow movement (vowel.move): a course across the note plus a wander, for each
@@ -463,9 +474,9 @@ struct Vox : Synth {
     runScaleP = b.add("run.scale").name("Scale").choices({"Major", "Minor", "Major pentatonic", "Minor pentatonic", "Blues", "Chromatic"}).def(2).group("Techniques");
     runSpeed = b.add("run.speed").name("Run speed").range(4, 14).def(9).unit("/s").group("Techniques");
     legTime = b.add("legato.time").name("Transition time").range(30, 300).log().def(96).unit("ms").group("Articulation");
-    legOvershoot = b.add("legato.overshoot").name("Overshoot").range(0, 50).def(15).unit("ct").group("Articulation");
+    legOvershoot = b.add("legato.overshoot").name("Overshoot").range(0, 150).def(15).unit("ct").group("Articulation");
     outGain = b.add("out.gain").name("Output").range(-24, 24).def(0).unit("dB").group("Output");
-    legPrep = b.add("legato.prep").name("Preparation").range(0, 30).def(9).unit("ct").group("Articulation");
+    legPrep = b.add("legato.prep").name("Preparation").range(0, 100).def(9).unit("ct").group("Articulation");
     lyricOn = b.add("lyric.on").name("Lyrics").toggle().def(0).group("Lyrics");
     lyricAdvance = b.add("lyric.advance").name("Next syllable on").choices({"Every note", "Detached notes"}).def(0).group("Lyrics");
     lyricConsonants = b.add("lyric.consonants").name("Consonant length").range(0.5, 3).log().def(1).unit("×").group("Lyrics");
@@ -673,7 +684,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     addNucleus();
     tractShare = segs[0].role == kEdge ? 0.f : 1.f;
     toneFresh = true;
-    toneVoicing = toneFrom = toneAge = 0.f;
+    toneVoicing = toneFrom = toneAge = toneHiss = 0.f;
     entrySec = kEntryFade;
     if (segs[0].role == kEdge || segs[0].role == kConsonant || glideKind) toneAge = 1e3f;  // the consonant was the soft start
     if (idx < 0 && (segs[0].role == kEdge || glideKind)) { entry = 0.f; entrySec = kStartFade; }
@@ -681,7 +692,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     ampFloor = amp;
     if (wasReleased) {  // starting again out of the last note's fade: a start of its own, from that level
       toneFrom = std::max(toneFrom, toneVoicing * std::min(amp, 1.f));  // what was heard: the envelope included
-      toneVoicing = 0.f;
+      toneVoicing = toneHiss = 0.f;
+      if (singerTone >= 0) onsetAge = 0.f;  // (its own Onset: the tract's voicing would cut the fade short)
       toneAge = synth.startPhone != vox::ph::kNoPhone ? 1e3f : 0.f;
       // Mostly faded: take the new sound's shape at once. Running on from the old vowel, as a slur does,
       // would bring that up with the new note, a click before its consonant.
@@ -794,9 +806,9 @@ void VoxVoice::holdFrame(bool snapGain) {
   else vox::tone::spectrum(singerTone, sung, held);
   for (int b = 0; b < kBands; ++b) {
     const float hz = hzOf(b), oct = std::clamp(std::log2(std::max(hz, 1.f) / 1000.f), 0.f, 3.f), x = std::log2(std::max(hz, 1.f) / 3000.f) / 0.35f;
-    const float eq = toneBright * kToneBrightDb * oct + toneRing * kToneRingDb * std::exp(-x * x) - toneDull * std::min(oct, 1.f);
+    const float eq = toneBright * kToneBrightDb * oct + toneRing * kToneRingDb * std::exp(-x * x) - (toneDull - kHardEdgeDb * toneEdge) * std::min(oct, 1.f) - kToneHeadDb * toneHead * oct;
     held.v[b] += eq;
-    held.n[b] += eq + toneBreath;
+    held.n[b] += eq + toneBreath + kLeadBreathDb * toneLead;
   }
   const float want = voicedLevelDb(tractDb, noteHz) - voicedLevelDb(held.v, 440.f * std::exp2((sung.midi - 69.f) / 12.f));
   toneGain = snapGain ? want : toneGain + (glideKind ? 0.5f : kToneGainRate * (hopSec / kFrameSec)) * (want - toneGain);
@@ -899,6 +911,8 @@ void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
     want = held;
   }
   // run on from where the last segment left off
+  // (after a snap there is no last segment: its frame was blank, 20 dB up, and sounded for 15 ms)
+  if (snapEdge) frameFrom = want;
   const float j = snapEdge ? 1.f : std::min(1.f, segAge / kEdgeJoin);
   if (j < 1.f)
     for (int b = 0; b < kBands; ++b) {
@@ -1076,10 +1090,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       ++runAt;
     }
   }
-  const float slide = std::clamp(kSlideShare * slidePace, kSlideLeast, 0.001f * ctx.get(synth.legTime));
+  const float slide = std::clamp(kSlideShare * slidePace, kSlideLeast, kSlideMost) * (0.001f * ctx.get(synth.legTime) / kSlideMost);
   const float w = kRiseTimeOmega / slide;
   const float prep = ctx.get(synth.legPrep);
-  const float wait = prep > 0.5f && slidePace > 0.3f ? kPrepTime : 0.f;
+  const float wait = prep > 0.5f && slidePace > 0.3f ? kPrepTime * std::max(1.f, 0.5f + prep / 18.f) : 0.f;  // (a deeper dip takes longer: 15 ms at the usual 9 cents)
   changeAge += dt;
   if (changeAge > wait) {  // the glide itself (after the preparation)
     offsetVel += (-2.f * kLegatoDamping * w * offsetVel - w * w * offset) * dt;
@@ -1169,11 +1183,11 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   vox::Shaping sh;
   // (without the effort's wander, which would reshape the tract all the time)
   sh.ring = std::clamp(ctx.get(synth.ring) + kRingPerDb * (dyn - effortDb - kRingCentreDb), 0.f, 1.f);
-  sh.twang = ctx.get(synth.twang);
+  sh.twang = own ? ctx.get(synth.twang) : 0.f;  // (a singer's tone has these built in: no effect on its level either)
   sh.bright = ctx.get(synth.bright);
-  const auto rule = static_cast<vox::TuningRule>(ctx.choice(synth.tuning));
+  const auto rule = static_cast<vox::TuningRule>(own ? ctx.choice(synth.tuning) : 1);
   const float r1 = vox::spokenR1(vw, gw, length, sh);
-  const float lnR1 = vox::tuningLnRatio(rule, f0, r1, ctx.get(synth.tuneAmt));
+  const float lnR1 = vox::tuningLnRatio(rule, f0, r1, own ? ctx.get(synth.tuneAmt) : 0.8f);
   sh.bend = lnR1 == 0.f ? 0.f : vox::bendFor(lnR1, vw, gw);
   if (std::fabs(sh.ring - shaped.ring) > 1e-3f || std::fabs(sh.twang - shaped.twang) > 1e-3f ||
       std::fabs(sh.bright - shaped.bright) > 1e-3f || std::fabs(sh.bend - shaped.bend) > 2e-3f) {
@@ -1235,15 +1249,14 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
 
   // Register: chest (M1) or head (M2), chosen per note in Auto, with hysteresis across legato.
   const int regMode = ctx.choice(synth.reg);
-  if (regMode == 0) {
-    const float brk = vox::alongLength(vox::kRegisterBreak, length);
-    const float st = 12.f * std::log2(f0 / brk);
-    if (chooseRegister) head = st > 0.f;
-    else if (head && st < -kRegisterHysteresis) head = false;
-    else if (!head && st > kRegisterHysteresis) head = true;
-  } else {
-    head = regMode == 2;
-  }
+  const float st = 12.f * std::log2(f0 / vox::alongLength(vox::kRegisterBreak, length));
+  if (chooseRegister) autoHead = st > 0.f;
+  else if (autoHead && st < -kRegisterHysteresis) autoHead = false;
+  else if (!autoHead && st > kRegisterHysteresis) autoHead = true;
+  head = regMode == 0 ? autoHead : regMode == 2;
+  // A singer's tone goes with her own register at each pitch; the setting moves it from there.
+  const float forced = float(head) - float(autoHead);
+  toneHead = chooseRegister ? forced : toneHead + (1.f - std::exp(-float(out.frames) / (0.04f * sr))) * (forced - toneHead);
   if (chooseRegister) headMix = head ? 1.f : 0.f;  // a new note starts in its register
   chooseRegister = false;
   headMix += (1.f - std::exp(-float(out.frames) / (0.04f * sr))) * ((head ? 1.f : 0.f) - headMix);  // 40 ms
@@ -1259,7 +1272,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
                         kTwangRd * sh.twang - kBrightRd * sh.bright + onsetRd + fricRdNow - kEffortRd * effortDb, 0.3f, 2.7f);
   // A singer's tone already gets brighter with loudness and pitch, so the source stays as it was when
   // the tone was made; the pressed-breathy control still moves it.
-  if (!own) p.rd = std::clamp(kToneRd + ctx.get(synth.rd) - kToneRdNeutral + onsetRd + fricRdNow, 0.3f, 2.7f);
+  if (!own) p.rd = std::clamp(kToneRd + ctx.get(synth.rd) - kToneRdNeutral + kToneHeadRd * toneHead + onsetRd + fricRdNow, 0.3f, 2.7f);
   p.breath = ctx.get(synth.breath) * (1.f + kBreathPerDb * below) * (1.f + kHeadBreath * headMix) + noiseNow;
   p.voicing = voicing * voicingNow;
   const float driftCents = (0.3f + 2.f * (1.f - sup)) * (dyn - kDriftCentreDb);
@@ -1282,7 +1295,8 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
 
   // Level: the target (dynamics, and the pitch's place in this singer's range) minus what the
   // model would give on its own.
-  const float centre = vox::alongLength(vox::kRangeCentre, length);
+  // (a singer's own length, not the setting's: that is her colour, and moved the level by up to 20 dB)
+  const float centre = vox::alongLength(vox::kRangeCentre, own ? length : ctx.choice(synth.who) <= 2 ? 14.6f : 17.5f);
   const float oct = std::clamp(std::log2(f0 / centre), -kRangeOctaves, kRangeOctaves);
   const float target = std::min(kMaxVoiceDb, kFullVoiceDb + dyn + ctx.get(synth.pitchLevel) * (oct + (offset + runNow) / 1200.f));
   // the guard: how far the voice's own raw level is above what the table expects
@@ -1329,9 +1343,11 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     sung.louder = dyn - kToneUsualDb;
     sung.swing = singer.vibrato();
     sung.rise = singer.vibratoRise();
-    sung.back = back; sung.close = close;
+    const float follow = toneFresh ? 1.f : 1.f - std::exp(-dt / (0.0004f * ctx.get(synth.glide)));  // Vowel glide
+    sung.back += follow * (back - sung.back);
+    sung.close += follow * (close - sung.close);
     sung.length = length;
-    for (int k = 0; k < 3; ++k) sung.shift[k] = moving * moveNow[k] * kToneMove;
+    for (int k = 0; k < 3; ++k) sung.shift[k] = moving * (0.7f + 1.5f * moving) * moveNow[k] * kToneMove;
     glideDb = 0.f;
     if (glideKind) {  // w, y: from a tight oo or ee to the vowel, and up in level
       glideAge += dt;
@@ -1345,11 +1361,15 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     toneRing = ctx.get(synth.ring) - kToneRingAt;
     toneBright = sh.bright;
     toneBreath = 20.f * std::log10(std::max(ctx.get(synth.breath), 0.001f) / 0.05f);
+    toneLead = std::max(0.f, -hardness) * std::exp(-std::max(0.f, onsetAge + kAspDelay * hardness) / kLeadBreathTime);
+    if (onsetAge >= 1.f) toneLead = 0.f;
   }
   toneAge += dt;
   // the bloom: what is left of the soft start, and with it the dullness
   const float bloom = singerTone >= 0 ? std::exp(-toneAge / kBloomTime) * std::clamp(1.f - hardness, 0.1f, 1.5f) : 0.f;
   toneDull = kBloomDullDb * bloom;
+  const float hard = singerTone >= 0 ? std::clamp((hardness - kHardFrom) / (1.f - kHardFrom), 0.f, 1.f) : 0.f;
+  toneEdge = hard * std::exp(-toneAge / kHardAccentTime);
   const bool layer = edge || toned;
   if (layer && !edgeOn) {
     edgeOn = true;
@@ -1357,6 +1377,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     snapEdge = snap;
     for (int b2 = 0; b2 < vox::edge::kBands; ++b2) { frameNow.v[b2] = tractDb[b2]; frameNow.n[b2] = vox::edge::kFloorDb; }
     std::fill(delayLine, delayLine + 256, 0.f);
+    std::fill(delayHiss, delayHiss + 256, 0.f);
     if (toned && !edge) {
       snapEdge = toneFresh = true;               // its own spectrum at once: the tract crosses over in level only
       if (segIdx == 0 && age < 0.02f) tractShare = 0.f;  // from silence there's nothing to cross from
@@ -1379,7 +1400,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     }
     if (toned) {  // (the tap is at full voicing)
       const float rise = smoothstep01(toneAge / (kToneAttack + std::max(0.f, hardness) * (kHardAttack - kToneAttack)));
-      const float to = edge ? 1.f : std::min(voicing, rise) * std::exp2((glideDb - kBloomDb * bloom) * (1.f / 6.0206f)), by = std::min(to - toneVoicing, float(out.frames) / (kToneRise * sr)) / float(out.frames);
+      const float to = edge ? 1.f : std::min(voicing, rise) * std::exp2((glideDb - kBloomDb * bloom + kHardAccentDb * toneEdge) * (1.f / 6.0206f)),
+                  by = std::min(to - toneVoicing, float(out.frames) / ((kToneRise + hard * (kHardRise - kToneRise)) * sr)) / float(out.frames);
+      // breath has its own rise: in a breathy start it's there before the voice
+      const float hissTo = std::max(to, smoothstep01(onsetAge / 0.05f) * std::min(1.f, 4.f * toneLead)), hissBy = std::min(hissTo - toneHiss, float(out.frames) / (kToneRise * sr)) / float(out.frames);
       // (applied after the filters, below: they still hold some of the last note, which would come up with
       // a new one. The breath rises with the voice.)
       // Under it, the level the last note had faded to dies away. It's a level as heard, so the new
@@ -1387,22 +1411,26 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       const float fromFall = std::exp(-1.f / (kToneAttack * sr));
       for (int i = 0; i < out.frames; ++i) {
         toneRise[i] = std::max(toneVoicing += by, toneFrom / std::max(ampNow[i], 1e-3f));
+        hissRise[i] = std::max(toneHiss += hissBy, toneRise[i]);
         toneFrom *= fromFall;
       }
     }
     voiced.process(tap, wet, out.frames);
-    noisy.process(hiss, wet, out.frames);
+    std::fill(hissOut, hissOut + out.frames, 0.f);
+    noisy.process(hiss, hissOut, out.frames);
     const int delay = std::clamp(int(tractDelay), 0, 255);
     const float want = layer ? 0.f : 1.f, rate = 1.f / ((layer ? kEdgeIn : kEdgeOut) * sr);
     for (int i = 0; i < out.frames; ++i) {
       delayLine[delayPos] = wet[i];
-      const float w = delayLine[(delayPos - delay) & 255];
+      delayHiss[delayPos] = hissOut[i];
+      const float wv = delayLine[(delayPos - delay) & 255], wn = delayHiss[(delayPos - delay) & 255];
+      const float w = toned ? wv * toneRise[i] + wn * hissRise[i] : wv + wn;
       delayPos = (delayPos + 1) & 255;
       tractShare = want > tractShare ? std::min(want, tractShare + rate) : std::max(want, tractShare - rate);
       const float s = tractShare * tractShare * (3.f - 2.f * tractShare);
       // (a consonant's own gain, still fading, isn't for the singer's vowel)
       const float undo = toned && !edge ? phFrom + (phTo - phFrom) * float(i + 1) / float(out.frames) : 1.f;
-      buf[i] = s * buf[i] + (1.f - s) * w * undo * (toned ? toneRise[i] : 1.f);
+      buf[i] = s * buf[i] + (1.f - s) * w * undo;
     }
     if (!layer && tractShare >= 1.f) edgeOn = false;
   }

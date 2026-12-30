@@ -82,6 +82,7 @@ cmake -S . -B build -G Ninja && cmake --build build
 python3 tools/test_singing.py build/vox_render   # word endings, delay, vowels: the faults the owner has heard
 python3 tools/test_clicks.py build/vox_render    # clicks in random playing
 python3 tools/test_techniques.py build/vox_render   # scoop, fall, run, straight tone: the pitch, from renders
+python3 tools/test_settings.py build/vox_render   # every voice setting on the singers: does something, or is greyed out
 python3 tools/compare_renders.py <old vox_render> build/vox_render   # is the sound bit-identical? (kit updates, refactors)
 python3 tools/plot_words.py out.png "L AO1 S T" build/vox_render      # spectrograms, several builds side by side
 python3 synthkit/tools/stress.py build/vox_render 300   # random playing: every note must stop (API.md §10; effects' mix at 0)

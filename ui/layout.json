@@ -30,7 +30,7 @@
         {
           "param": "voice.register",
           "type": "segmented",
-          "info": "Chest (M1) or head (M2). Auto picks by pitch for this tract length, per note, and switches within a legato line only once well past the break."
+          "info": "Auto goes by pitch. On the recorded singers, Chest makes high notes stronger and brighter than hers would be, and Head makes low ones lighter; where the register is already the one you pick, nothing changes."
         },
         {
           "param": "voice.support",
@@ -189,23 +189,23 @@
         {
           "param": "onset.type",
           "size": "large",
-          "info": "How each note starts from silence. Left: aspirate, breath first and the voice ~90 ms later. Middle: balanced. Right: hard, a quick pressed (glottal) start."
+          "info": "How a note begins. Left: air first, then the voice. Middle: soft. Right: a firm, bright attack. Works on notes after a gap, not slurs (with Modelled, once the last note has died away)."
         },
         {
           "param": "onset.velocity",
-          "info": "How much a hard key strike hardens the onset (and a soft one softens it)."
+          "info": "How much playing harder firms up the start, and playing softer adds air."
         },
         {
           "param": "legato.time",
-          "info": "Time a slow legato note change takes, 10 to 90 % of the way (VocalSet singers: 96 ms). It gets shorter by itself when you play faster. Use Mono or Legato voicing."
+          "info": "How long a slur's slide takes, 10 to 90 % of the way, when played slowly (VocalSet singers: 96 ms). Quick playing shortens it in proportion. Use Mono or Legato voicing."
         },
         {
           "param": "legato.overshoot",
-          "info": "How far the pitch swings past the new note before settling (VocalSet: ~15 cents, whatever the interval)."
+          "info": "How far a slur swings past the new note before settling (singers: about 15 cents). Past 50 it's an effect you can hear."
         },
         {
           "param": "legato.prep",
-          "info": "A small dip the other way before the pitch moves (VocalSet: ~9 cents)."
+          "info": "A dip the other way before a slur's slide (singers: about 9 cents). Deep dips delay the slide a little. Only after notes longer than 0.3 s."
         }
       ]
     },
