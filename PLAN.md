@@ -78,6 +78,10 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   interaction ("level 2"), to try as a separate experiment alongside M3 with before/after
   renders; an A/B page against VocalSet clips when serious tweaking needs the owner's ear.
 
+### Singer tones — PR #15
+- `voice.singer`: held vowels with a tone learned from real singers (VocalSet), which the owner preferred to the
+  modelled tract. [`docs/singer-tones.md`](docs/singer-tones.md).
+
 ### Vowels first (owner's decision, 29 December 2026) — PR #14
 - **The focus is performance and the sound of the vowels, with a few consonants.** Full speech is on hold: the
   lyrics stay as they are, no more work on them for now.
@@ -86,10 +90,6 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 - `voice.effort` ([`docs/effort.md`](docs/effort.md)) and `vowel.move` ([`docs/vowel-movement.md`](docs/vowel-movement.md)),
   sized on real singers (vocadito).
 - Tried and dropped: copying singers' pitch and loudness curves (worse to the owner), slow vowel settling (inaudible).
-
-### Singer tones — for the owner to judge
-- `voice.singer`: held vowels with a tone learned from real singers (VocalSet), which the owner preferred to the
-  modelled tract. [`docs/singer-tones.md`](docs/singer-tones.md).
 
 ### M3: Words (chosen next after M2)
 Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
