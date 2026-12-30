@@ -197,7 +197,7 @@
         },
         {
           "param": "legato.time",
-          "info": "Time a legato note change takes, 10 to 90 % of the way (VocalSet singers: 96 ms; fast passages ~60, slow ~115). Use Mono or Legato voicing."
+          "info": "Time a slow legato note change takes, 10 to 90 % of the way (VocalSet singers: 96 ms). It gets shorter by itself when you play faster. Use Mono or Legato voicing."
         },
         {
           "param": "legato.overshoot",
@@ -205,7 +205,77 @@
         },
         {
           "param": "legato.prep",
-          "info": "A small dip the other way before the pitch moves (VocalSet: ~9 cents). The glide waits 40 ms for it."
+          "info": "A small dip the other way before the pitch moves (VocalSet: ~9 cents)."
+        }
+      ]
+    },
+    {
+      "title": "Scoop",
+      "controls": [
+        {
+          "param": "scoop.when",
+          "info": "Which notes start low and slide up. Holding C1 always works. Every start: each note that isn't slurred. Phrase starts: only after a rest of 0.3 s. Hard notes: those you play harder than Hard from, slurred or not."
+        },
+        {
+          "param": "scoop.above",
+          "info": "The velocity (1 to 127) from which a note counts as hard, for Hard notes."
+        },
+        {
+          "param": "scoop.from",
+          "info": "Set depth: from as far below as Scoop depth says. Scale note: from the next note down in the Key and Scale below, always in tune with the song."
+        },
+        {
+          "param": "scoop.depth",
+          "info": "How far below the note a scoop starts. In a set of 40 songs, scoops were mostly 100 to 180 cents deep."
+        },
+        {
+          "param": "scoop.time",
+          "info": "How long a scoop takes (65 to 155 ms in the same songs)."
+        },
+        {
+          "param": "scoop.shape",
+          "info": "Left: leaves the low note at once and eases into the new one. Right: stays low, then rises late."
+        },
+        {
+          "param": "scoop.velocity",
+          "info": "Right: harder notes scoop deeper, softer ones less. Left: the other way round. Only with Set depth."
+        },
+        {
+          "param": "scoop.vary",
+          "info": "How much depth and length change from one scoop to the next. At 1, as much as in the 40 songs."
+        }
+      ]
+    },
+    {
+      "title": "Falls and runs",
+      "controls": [
+        {
+          "param": "fall.when",
+          "info": "Let the pitch drop away as the note ends. Held key: only while you hold D1."
+        },
+        {
+          "param": "fall.depth",
+          "info": "How far a fall drops."
+        },
+        {
+          "param": "fall.time",
+          "info": "How long a fall takes, and how long the note takes to die away in it."
+        },
+        {
+          "param": "run.when",
+          "info": "A melisma: slur from one note to another and the singer runs through the scale between them. With no scale note between, a turn. Held key: only while you hold E1. Use Legato or Mono voicing."
+        },
+        {
+          "param": "run.key",
+          "info": "The key of the scale that runs, and scoops from a Scale note, use."
+        },
+        {
+          "param": "run.scale",
+          "info": "The notes a run goes through, and that a scoop from a Scale note starts on."
+        },
+        {
+          "param": "run.speed",
+          "info": "Notes a second in a run. Trained singers' fast scales are about 10."
         }
       ]
     },

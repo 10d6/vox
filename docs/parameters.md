@@ -51,10 +51,32 @@ Details and sources: [`transitions.md`](transitions.md).
 |---|---|---|---|---|
 | `onset.type` | Onset | −1–1 | 0 | Aspirate (−1) … balanced (0) … hard (+1), for notes from silence. |
 | `onset.velocity` | Velocity → hard onset | 0–1 | 0.5 | Adds 1.2 × this × (velocity − 0.6) to the onset. |
-| `legato.time` | Transition time | 30–300 ms | 96 | 10–90 % time of a legato pitch change (VocalSet median). |
+| `legato.time` | Transition time | 30–300 ms | 96 | 10–90 % time of a slow legato pitch change (VocalSet median); shorter in quick playing. |
 | `legato.overshoot` | Overshoot | 0–50 ct | 15 | Peak swing past the new note. |
-| `legato.prep` | Preparation | 0–30 ct | 9 | Dip the other way before the glide (which waits 40 ms for it). |
+| `legato.prep` | Preparation | 0–30 ct | 9 | Dip the other way before the glide (which waits 15 ms for it, after notes over 0.3 s). |
 | `out.gain` | Output | −24–24 dB | 0 | Level after the voice. |
+
+## Techniques
+
+Details and sources: [`techniques.md`](techniques.md). Held keys: C1 scoop, D1 fall, E1 run, F1 straight tone.
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `scoop.when` | Scoop | Held key, Every start, Phrase starts, Hard notes | Held key | Phrase starts: after 0.3 s of rest. |
+| `scoop.above` | Hard from | 1–127 | 100 | The velocity from which a note is hard, for Hard notes. |
+| `scoop.from` | Scoop from | Set depth, Scale note | Set depth | Scale note: the next one down in `run.key`, `run.scale`. |
+| `scoop.depth` | Scoop depth | 50–700 ct | 200 | How far below the note it starts. Modulatable. |
+| `scoop.time` | Scoop time | 50–500 ms | 160 | Modulatable. |
+| `scoop.shape` | Scoop shape | −1–1 | 0 | Leaves the low note early (−1) or late (+1). Modulatable. |
+| `scoop.velocity` | Velocity → scoop | −1–1 | 0 | Harder notes scoop deeper (or less deep). |
+| `scoop.vary` | Scoop variation | 0–1 | 0.3 | 1: as varied as 40 recorded songs. |
+| `fall.when` | Fall | Held key, Every end | Held key | |
+| `fall.depth` | Fall depth | 100–1200 ct | 500 | |
+| `fall.time` | Fall time | 100–1000 ms | 350 | The note dies away with it. |
+| `run.when` | Run | Held key, Every slur | Held key | Mono or Legato voicing. |
+| `run.key` | Key | C … B | C | |
+| `run.scale` | Scale | Major, Minor, Major pentatonic, Minor pentatonic, Blues, Chromatic | Major pentatonic | |
+| `run.speed` | Run speed | 4–14 /s | 9 | Notes a second. |
 
 ## Lyrics
 

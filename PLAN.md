@@ -126,7 +126,8 @@ Details in [`docs/lyrics.md`](docs/lyrics.md).
   singers" listening test sets the cost.
 
 ### M5: Styles and more phonemes
-- Wave 2 gestures: scoops, falls, runs, blue notes, register flips.
+- Wave 2 gestures: scoops, falls, runs and straight tone are done, with quicker slurs
+  ([`docs/techniques.md`](docs/techniques.md)); blue notes and register flips to come.
 - Wave 3: aperiodic grit, period doubling (kargyraa), sygyt.
 - Self-oscillating folds stay an offline research track.
 

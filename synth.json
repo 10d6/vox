@@ -19,5 +19,15 @@
     "tempoInPatch": true,
     "multi": true,
     "ampEnv": false
+  },
+  "keyswitches": {
+    "lo": 24,
+    "hi": 29,
+    "names": {
+      "24": "Scoop",
+      "26": "Fall",
+      "28": "Run",
+      "29": "Straight tone"
+    }
   }
 }

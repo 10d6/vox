@@ -44,9 +44,41 @@ def rnd(B,seed,vm):
     x,sr=sf.read(TMP + "/k.wav"); x=x.mean(1) if x.ndim>1 else x; return clicks(x,sr),ev
 
 
+def sharpest(x, sr):
+    """The sharpest moment: the second difference's rms over ~1 ms against ~40 ms around it. Attacks reach 2.5.
+    Finds quiet clicks (-40 dB) that clicks() passes over."""
+    d2 = np.diff(x, 2) ** 2
+    def smooth(sec):
+        w = np.arange(-int(4 * sec * sr), int(4 * sec * sr) + 1) / (sec * sr); k = np.exp(-.5 * w * w); k /= k.sum()
+        n = len(d2) + len(k); return np.maximum(np.fft.irfft(np.fft.rfft(d2, n) * np.fft.rfft(k, n), n)[len(k) // 2:][:len(d2)], 0)
+    e = np.sqrt(smooth(.0004)) / (np.sqrt(smooth(.015)) + 1e-5); i = int(e.argmax()); return float(e[i]), i / sr
+
+
+def singer(B, preset, seed, vm, down):
+    # a singer's tone, keys let go and struck again, and the technique keys (C1 D1 E1 F1) going up and down
+    R = random.Random(seed); notes = []; t = .1; busy = {}
+    for _ in range(24):
+        n = R.choice([55, 60, 62, 64, 67, 69, 74]) - down; h = R.choice([.08, .12, .25, .5]); t = max(t, busy.get(n, 0) + .004)
+        notes.append((t, t + h, n, R.randint(40, 127))); busy[n] = t + h; t += h + R.choice([-.05, -.03, .01, .06, .2])
+    for k in (24, 26, 28, 29):
+        a = 0
+        for _ in range(4): a += R.uniform(.2, 2); b = a + R.uniform(.1, .8); notes.append((a, b, k, 90)); a = b + .01
+    ev = [{"t": round(a, 4), "on": n, "vel": v} for a, b, n, v in notes] + [{"t": round(b, 4), "off": n} for a, b, n, v in notes]
+    ev.sort(key=lambda e: (e["t"], "on" in e)); p = json.load(open(os.path.join(ROOT, f"presets/{preset}.json")))
+    p["params"].update({"voiceMode": vm, "vowel.start": seed % 4, "run.scale": seed % 6})
+    json.dump({"patch": p, "events": ev, "length": max(b for _, b, _, _ in notes) + .8}, open(TMP + "/s.json", "w"))
+    r = subprocess.run([B, TMP + "/s.json", "--out", TMP + "/s.wav"], capture_output=True, text=True); assert r.returncode == 0, r.stderr
+    x, sr = sf.read(TMP + "/s.wav"); return sharpest(x.mean(1) if x.ndim > 1 else x, sr)
+
+
 total = 0
 for vm in (0, 2):
     n = sum(len(rnd(sys.argv[1], s, vm)[0]) for s in range(12))
     total += n
     print(f"voice mode {vm}: {n} clicks in 480 notes")
+for preset, down in (("singer-female-1", 0), ("singer-male-2", 12)):
+    for vm in (1, 2):
+        w, t, sd = max(singer(sys.argv[1], preset, s, vm, down) + (s,) for s in range(8))
+        total += w > 3.5
+        print(f"{preset}, voice mode {vm}: sharpest moment {w:.1f} (limit 3.5; run {sd} at {t:.3f} s)")
 sys.exit(1 if total else 0)

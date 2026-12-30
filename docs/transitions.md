@@ -36,8 +36,8 @@ Measured in VocalSet (control §3.1 [V], 9,691 transitions from 20 singers):
   bump of (overshoot − 3.5 % of the interval, at least 0) is added in the direction of the step,
   peaking 80 ms after the glide reaches 90 % and decaying over ~100 ms [T for the shape].
 - **Preparation:** a dip opposite to the step (VocalSet: 9.1 cents). Singers make it *before* the
-  change; a keyboard can't anticipate, so the glide waits 40 ms while the pitch dips (a raised
-  cosine over 80 ms) [T]. With `legato.prep` at 0 there is no wait.
+  change; a keyboard can't anticipate, so the glide waits 15 ms while the pitch dips [T], and only
+  after a note longer than 0.3 s. With `legato.prep` at 0 there is no wait.
 - **Vibrato:** dips to 35 % depth over 40 ms at the change and recovers over ~250 ms, so it
   doesn't blur the transition (control §3.1: reset or align vibrato at legato changes [D]).
 
@@ -53,7 +53,8 @@ tracked from the audio):
 
 The tracker's 30 ms window smears the short dip, so the rendered preparation reads a little low.
 
-Not yet (M5's gestures): scoops into notes after silence, falls at note ends, runs.
+(The table is from M2c. Since then the slide shortens in quick playing and the wait is shorter:
+[`techniques.md`](techniques.md), which also has scoops, falls and runs.)
 
 ## Output (`out.gain`)
 

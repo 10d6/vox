@@ -54,9 +54,21 @@ constexpr float kGuardFreeDb = 3.f, kGuardKeep = 0.4f, kGuardTime = 0.05f;
 constexpr float kLegatoDamping = 0.73f;
 constexpr float kRiseTimeOmega = 2.25f;     // 10-90 % rise time x natural frequency (rad/s) at this damping
 constexpr float kLinearOvershoot = 0.035f;  // what the glide alone overshoots, as a share of the interval
-constexpr float kPrepTime = 0.04f;          // s: with a preparation, the glide waits this long while the
+constexpr float kPrepTime = 0.015f;         // s: with a preparation, the glide waits this long while the
                                             // pitch dips the other way (the research's dip "before the
                                             // change", as near as a keyboard can come) [T]
+// In quick passages the slide is quicker: a share of the time since the last note (docs/techniques.md).
+constexpr float kSlideShare = 0.45f, kSlideLeast = 0.035f;     // , s
+constexpr float kSagDb = 1.6f, kSagTime = 0.22f;               // the voice gives a little just after a slur, dB, s
+// Techniques (docs/techniques.md)
+constexpr float kFallFade = 1.25f;          // a fall's fade to -60 dB, in fall.times (1.8 lingered)
+constexpr float kScoopJoin = 0.08f;         // s
+constexpr float kPhraseRest = 0.3f;         // s of rest that makes the next note a phrase's start
+constexpr float kScoopDepthSpread = 0.65f, kScoopTimeSpread = 0.94f;  // octaves (sd): vocadito's quartiles
+constexpr float kUsualVelocity = 0.7f;      // where Velocity → scoop changes nothing
+constexpr int kKeyScoop = 24, kKeyFall = 26, kKeyRun = 28, kKeyStraight = 29;  // C1 D1 E1 F1 (synth.json)
+constexpr int kMaxRun = 24;                                    // notes in a run
+constexpr float kRunLast = 1.3f, kRunUneven = 0.07f;           // the last takes longer; none is quite even
 constexpr float kOvershootAfter90 = 0.08f;  // s: overshoot peaks this long after the glide reaches 90 %
 constexpr float kOvershootDecay = 0.1f;     // s: and then decays (gone ~150 ms after its peak) [T]
 
@@ -186,6 +198,18 @@ struct VoxVoice : Voice {
   // time since the change, its direction and the overshoot to add
   float offset = 0.f, offsetVel = 0.f, lastCents = 0.f, changeAge = 1e3f, changeDir = 0.f, bumpCents = 0.f;
   bool pendingChange = false, haveLast = false;
+  float straightNow = 0.f;            // 1: no vibrato (the Straight tone key)
+  float sagTime = kSagTime;
+  float slidePace = 10.f;             // s since the note before
+  float scoopCt = 0.f, scoopAge = 0.f; bool scoopSlur = false;  // a scoop under way: its depth (-1: to be set), age
+  float scoopSec = 0.16f, scoopWait = 0.15f, scoopBend = 1.f;   // ... its length, the share of it spent low, its curve
+  float fallCt = 0.f, fallAge = 0.f, fallNow = 0.f;             // a fall after key-up
+  // A run: where the voice is heading, cents from the note played, one after the other
+  float runTo[kMaxRun] = {}, runLen[kMaxRun] = {}, runTimer = 0.f, runNow = 0.f;
+  int runN = 0, runAt = 0;
+  bool wantRun = false;
+  vox::Rng runRng;
+  void planRun(float step, float toMidi, float secs);
   vox::VowelWeights vw;
   vox::GroupWeights gw;
   float areas[vox::kVowelSections] = {};
@@ -214,7 +238,7 @@ struct VoxVoice : Voice {
   float entrySec = 0.01f;             // s: how softly a note fades in
   int glideKind = 0;                  // a w or y made of the singer's own vowels, and its age, s
   float glideAge = 0.f, glideDb = 0.f, glideX = 1.f;
-  float toneRise[kControlBlock] = {};
+  float toneRise[kControlBlock] = {}, ampNow[kControlBlock] = {};
   float toneVoicing = 1.f;            // the onset's rise, on the tone
   float toneAge = 1e3f, toneFrom = 0.f;  // s since the note's start; the level it started from
   float voicedGain = 0.f, noiseGain = 0.f, noteHz = 220.f;
@@ -243,7 +267,7 @@ struct Vox : Synth {
   Param who, dynamics, velDyn, pitchLevel, reg, support, bright, ring, twang, tuning, tuneAmt;
   Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
-  Param length, back, close, glide, move, startWith, effort, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
+  Param length, back, close, glide, move, startWith, effort, scoopWhen, scoopFrom, scoopDepth, scoopTime, scoopShape, scoopAbove, scoopVel, scoopVary, fallWhen, fallDepth, fallTime, runWhen, runKey, runScaleP, runSpeed, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
   // Lyrics
   Param lyricOn, lyricAdvance, lyricConsonants, lyricDiction, lyricRestart, envRelease;
   Custom<vox::Lyric> lyric;
@@ -268,6 +292,19 @@ struct Vox : Synth {
   vox::edge::Tables edgeTables;
 
   float startOf(int unit, float lead) const;
+  // techniques in play: a key held, or set to every note (set in processEvents)
+  int scoopNow = 0;           // scoop.when
+  float scoopHard = 1.f;      // scoop.above, 0..1
+  float noteRest[16][128] = {};  // s since the last key was let go; 0 while others are down
+  bool keyDown[16][128] = {};
+  int keysDown = 0;
+  double restBeat = -1e9, phraseBeat = -1e9;
+  float phraseRest = 0.f;
+  bool fallOn = false, runOn = false, straightOn = false;
+  bool keyHeld[4] = {};
+  uint16_t runScale = 0xAB5;  // the run's notes, a bit per semitone over its key
+  int runRoot = 0;
+  bool inScale(int m) const { return (runScale >> (((m - runRoot) % 12 + 12) % 12)) & 1; }
   int syllableFor(int channel, int note) const { return noteSyl[channel & 15][note & 127]; }
   float gapFor(int channel, int note) const { return noteGap[channel & 15][note & 127]; }  // s since the last syllable
 
@@ -327,6 +364,19 @@ struct Vox : Synth {
       startLead = st >= 6 ? kStartStop : kStartHum;
       if (startUnit >= 0) startFrom = startOf(startUnit, startLead);
     }
+    static constexpr uint16_t kScales[] = {0xAB5, 0x5AD, 0x295, 0x4A9, 0x4E9, 0xFFF};
+    runScale = kScales[std::clamp(ctx.choice(runScaleP), 0, 5)];
+    runRoot = ctx.choice(runKey);
+    for (auto& e : ctx.in())
+      if (e.keyswitch && (e.isNoteOn() || e.isNoteOff())) {
+        const int k = e.note == kKeyScoop ? 0 : e.note == kKeyFall ? 1 : e.note == kKeyRun ? 2 : e.note == kKeyStraight ? 3 : -1;
+        if (k >= 0) keyHeld[k] = e.isNoteOn();
+      }
+    scoopNow = ctx.choice(scoopWhen);
+    scoopHard = ctx.get(scoopAbove) / 127.f;
+    fallOn = keyHeld[1] || ctx.choice(fallWhen) == 1;
+    runOn = keyHeld[2] || ctx.choice(runWhen) == 1;
+    straightOn = keyHeld[3];
     const auto& lyr = lyric.read();
     const int count = int(lyr.syllables.size());
     for (auto& m : ctx.messages()) {
@@ -340,6 +390,22 @@ struct Vox : Synth {
     wasPlaying = tr.playing;
     if (count > 0 && next >= count) next = 0;
     for (auto& e : ctx.in()) {
+      if (e.keyswitch) continue;
+      if (e.isNoteOn() || e.isNoteOff()) {  // the rest before each note (scoops at phrase starts)
+        bool& down = keyDown[e.channel & 15][e.note & 127];
+        if (e.isNoteOn()) {
+          if (keysDown == 0) { phraseRest = std::clamp(float((e.beat - restBeat) / ctx.seconds(1.f)), 0.f, 10.f); phraseBeat = e.beat; }
+          const bool chord = (e.beat - phraseBeat) < ctx.seconds(kChordWindow);
+          noteRest[e.channel & 15][e.note & 127] = chord ? phraseRest : 0.f;
+        }
+        keysDown += int(e.isNoteOn()) - int(down);
+        down = e.isNoteOn();
+        if (keysDown == 0) restBeat = e.beat;
+      } else if (e.isCC(120) || e.isCC(123)) {
+        std::fill(&keyDown[0][0], &keyDown[0][0] + 16 * 128, false);
+        keysDown = 0;
+        restBeat = e.beat;
+      }
       if (e.isNoteOn()) {
         int idx = -1;
         float gap = 10.f;
@@ -381,6 +447,21 @@ struct Vox : Synth {
     tuneAmt = b.add("voice.tuneAmt").name("Tuning strength").range(0, 1).def(0.8).modulatable().group("Resonance");
     onsetType = b.add("onset.type").name("Onset").range(-1, 1).def(0).group("Articulation");
     onsetVel = b.add("onset.velocity").name("Velocity → hard onset").range(0, 1).def(0.5).group("Articulation");
+    scoopWhen = b.add("scoop.when").name("Scoop").choices({"Held key", "Every start", "Phrase starts", "Hard notes"}).def(0).group("Techniques");
+    scoopFrom = b.add("scoop.from").name("Scoop from").choices({"Set depth", "Scale note"}).def(0).group("Techniques");
+    scoopDepth = b.add("scoop.depth").name("Scoop depth").range(50, 700).def(200).unit("ct").modulatable().group("Techniques");
+    scoopTime = b.add("scoop.time").name("Scoop time").range(50, 500).def(160).unit("ms").modulatable().group("Techniques");
+    scoopShape = b.add("scoop.shape").name("Scoop shape").range(-1, 1).def(0).modulatable().group("Techniques");
+    scoopAbove = b.add("scoop.above").name("Hard from").range(1, 127).def(100).group("Techniques");
+    scoopVel = b.add("scoop.velocity").name("Velocity → scoop").range(-1, 1).def(0).group("Techniques");
+    scoopVary = b.add("scoop.vary").name("Scoop variation").range(0, 1).def(0.3).group("Techniques");
+    fallWhen = b.add("fall.when").name("Fall").choices({"Held key", "Every end"}).def(0).group("Techniques");
+    fallDepth = b.add("fall.depth").name("Fall depth").range(100, 1200).def(500).unit("ct").group("Techniques");
+    fallTime = b.add("fall.time").name("Fall time").range(100, 1000).def(350).unit("ms").group("Techniques");
+    runWhen = b.add("run.when").name("Run").choices({"Held key", "Every slur"}).def(0).group("Techniques");
+    runKey = b.add("run.key").name("Key").choices({"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"}).def(0).group("Techniques");
+    runScaleP = b.add("run.scale").name("Scale").choices({"Major", "Minor", "Major pentatonic", "Minor pentatonic", "Blues", "Chromatic"}).def(2).group("Techniques");
+    runSpeed = b.add("run.speed").name("Run speed").range(4, 14).def(9).unit("/s").group("Techniques");
     legTime = b.add("legato.time").name("Transition time").range(30, 300).log().def(96).unit("ms").group("Articulation");
     legOvershoot = b.add("legato.overshoot").name("Overshoot").range(0, 50).def(15).unit("ct").group("Articulation");
     outGain = b.add("out.gain").name("Output").range(-24, 24).def(0).unit("dB").group("Output");
@@ -489,6 +570,31 @@ bool VoxVoice::stepMovement(float amount, float dt) {
   return true;
 }
 
+// The notes between the last one and this (step, cents), in the run's scale. With none between, or
+// from silence, a turn: the note, its neighbour above, the note.
+void VoxVoice::planRun(float step, float toMidi, float secs) {
+  runN = runAt = 0;
+  auto in = [&](int m) { return synth.inScale(m); };
+  const int to = int(std::lround(toMidi)), from = to - int(std::lround(step / 100.f)), dir = to > from ? 1 : -1;
+  auto add = [&](float cents) {
+    if (runN >= kMaxRun) return;
+    runTo[runN] = cents;
+    runLen[runN++] = secs * (1.f + kRunUneven * std::clamp(runRng.gauss(), -2.f, 2.f));
+  };
+  for (int m = from + dir; m != to && std::abs(to - from) > 1; m += dir)
+    if (in(m)) add(100.f * float(m - to));
+  if (runN == 0) {
+    int up = to + 1;
+    while (up < to + 4 && !in(up)) ++up;
+    add(0.f);
+    add(100.f * float(up - to));
+  }
+  runLen[runN - 1] *= kRunLast;
+  add(0.f);
+  runTimer = 0.f;
+  // the glide set out for the note itself: head for the run's first note instead (runNow follows)
+}
+
 void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   velocity = n.vel;
   const int idx = synth.lyricsActive ? synth.syllableFor(n.channel, n.note) : -1;
@@ -512,8 +618,24 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     }
     synth.lead = this;
   }
+  slidePace = s.sounding ? age : 10.f;
   age = 0.f;
   const bool wasReleased = released;
+  const bool separate = !s.sounding || wasReleased;
+  offset += fallNow;  // on from wherever a fall, or a run cut short, had got to
+  fallCt = fallNow = 0.f;
+  runN = runAt = 0;
+  offset += runNow;
+  runNow = 0.f;
+  scoopCt = 0.f;
+  scoopAge = 0.f;
+  const int when = synth.scoopNow;
+  if (synth.keyHeld[0] || (when == 1 && separate) || (when == 3 && velocity >= synth.scoopHard) ||
+      (when == 2 && separate && synth.noteRest[n.channel & 15][n.note & 127] >= kPhraseRest)) {
+    scoopCt = -1.f;
+    scoopSlur = !separate || (s.sounding && fadeAge < kScoopJoin);  // a hair's gap: dip under the last note, as in a slur
+  }
+  wantRun = synth.runOn && (synth.keyHeld[2] || !separate);
   released = fading = finished = false;
   fadeAge = 0.f;
   const bool wasQuickFade = quickFade;
@@ -541,6 +663,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     effortRng.s = (edgeRng.s * 1597334677u) | 1u;
     effortSlow[0] = effortSlow[1] = effortQuick[0] = effortQuick[1] = 0.f;
     effortHop = effortFrom = effortTo = 0.f;
+    runRng.s = (edgeRng.s * 2246822519u) | 1u;
     moveWander[0] = moveWander[1] = moveWander[2] = 0.f;
     startMovement();
     glideKind = 0;
@@ -557,7 +680,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   } else {
     ampFloor = amp;
     if (wasReleased) {  // starting again out of the last note's fade: a start of its own, from that level
-      toneFrom = toneVoicing = toneVoicing * std::min(amp, 1.f);
+      toneFrom = std::max(toneFrom, toneVoicing * std::min(amp, 1.f));  // what was heard: the envelope included
+      toneVoicing = 0.f;
       toneAge = synth.startPhone != vox::ph::kNoPhone ? 1e3f : 0.f;
       // Mostly faded: take the new sound's shape at once. Running on from the old vowel, as a slur does,
       // would bring that up with the new note, a click before its consonant.
@@ -852,6 +976,7 @@ void VoxVoice::release() {
   // 50 ms of silence, so don't wait longer than that
   waitLeft = std::min(waitLeft, kWaitWhenReleased);
   released = true;
+  if (synth.fallOn) { fallCt = 1.f; fallAge = 0.f; }
   heldAmp = amp;
   for (int i = segIdx; i < nSegs; ++i)
     if (segs[i].hold) { segs[i].hold = false; segs[i].dur = i == segIdx ? std::max(segAge, kMinVowel) : kMinVowel; }
@@ -905,15 +1030,56 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       offset -= step;
       changeDir = step > 0.f ? 1.f : -1.f;
       changeAge = 0.f;
+      sagTime = std::min(kSagTime, 1.2f * slidePace);
       bumpCents = std::max(0.f, ctx.get(synth.legOvershoot) - kLinearOvershoot * std::fabs(step));
     }
+  }
+  if (wantRun) planRun(pendingChange && haveLast ? cents - lastCents : 0.f, 69.f + cents / 100.f, 1.f / ctx.get(synth.runSpeed));
+  wantRun = false;
+  if (scoopCt < 0.f) {
+    const float vary = ctx.get(synth.scoopVary);
+    auto spread = [&](float octaves) { return std::exp2(vary * octaves * std::clamp(runRng.gauss(), -1.5f, 1.5f)); };
+    const float deep = spread(kScoopDepthSpread), slow = spread(kScoopTimeSpread);
+    if (ctx.choice(synth.scoopFrom) == 1) {  // the scale's next note down
+      const int to = int(std::lround(69.f + cents / 100.f));
+      int m = to - 1;
+      while (m > to - 12 && !synth.inScale(m)) --m;
+      scoopCt = 100.f * float(to - m);
+    } else {
+      scoopCt = std::min(1200.f, ctx.get(synth.scoopDepth) * deep * std::exp2(2.f * ctx.get(synth.scoopVel) * (velocity - kUsualVelocity)));
+    }
+    scoopSec = std::clamp(0.001f * ctx.get(synth.scoopTime) * slow, 0.03f, 1.f);
+    const float shape = ctx.get(synth.scoopShape);  // up at once and easing in, or waiting low
+    scoopWait = 0.15f + (shape < 0.f ? 0.15f : 0.35f) * shape;
+    scoopBend = std::exp2(shape);
+    if (!scoopSlur && amp < kRestartFresh) offset = offsetVel = 0.f;  // its own start, not a slide from the last note
   }
   pendingChange = false;
   lastCents = cents;
   haveLast = true;
-  const float w = kRiseTimeOmega / (0.001f * ctx.get(synth.legTime));
+  // A run's next note: the voice heads there as in a slur
+  if (runAt < runN) {
+    runTimer -= dt;
+    if (runTimer <= 0.f) {
+      const float to = runTo[runAt], len = runLen[runAt];
+      if (std::fabs(to - runNow) > 1.f) {
+        offset -= to - runNow;
+        changeDir = to > runNow ? 1.f : -1.f;
+        changeAge = 0.f;
+        bumpCents = 0.f;
+        singer.legatoChange();
+      }
+      runNow = to;
+      runTimer += len;
+      slidePace = len;
+      sagTime = std::min(kSagTime, 1.2f * len);
+      ++runAt;
+    }
+  }
+  const float slide = std::clamp(kSlideShare * slidePace, kSlideLeast, 0.001f * ctx.get(synth.legTime));
+  const float w = kRiseTimeOmega / slide;
   const float prep = ctx.get(synth.legPrep);
-  const float wait = prep > 0.5f ? kPrepTime : 0.f;
+  const float wait = prep > 0.5f && slidePace > 0.3f ? kPrepTime : 0.f;
   changeAge += dt;
   if (changeAge > wait) {  // the glide itself (after the preparation)
     offsetVel += (-2.f * kLegatoDamping * w * offsetVel - w * w * offset) * dt;
@@ -925,6 +1091,19 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     gesture = -changeDir * prep * dipShape(changeAge, 2.f * wait) +
               changeDir * bumpCents * bumpShape(changeAge - wait, t90 + kOvershootAfter90, kOvershootDecay);
   }
+  if (scoopCt > 0.f) {
+    const float x = scoopAge / scoopSec, up = std::pow(std::clamp((x - scoopWait) / (1.f - scoopWait), 0.f, 1.f), scoopBend);
+    scoopAge += dt;
+    gesture -= scoopCt * (1.f - smoothstep01(up)) * (scoopSlur ? smoothstep01(scoopAge / 0.05f) : 1.f);
+    if (x > 1.f) scoopCt = 0.f;
+  }
+  if (fallCt > 0.f) {
+    fallAge += dt;
+    const float x = std::min(1.2f, fallAge / (0.001f * ctx.get(synth.fallTime)));
+    fallNow = -ctx.get(synth.fallDepth) * x * std::sqrt(x);
+  }
+  gesture += runNow + fallNow;
+  const float slurDb = changeAge < sagTime ? -kSagDb * dipShape(changeAge, sagTime) : 0.f;
   const float sungF0 = f0 * std::exp2((offset + gesture) / 1200.f);
 
   // Onset (notes from silence): voicing delay and rise, and a pressed or breathy start.
@@ -986,7 +1165,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   // for this pitch (the note's pitch: vibrato doesn't move the tract).
   const float effortAmt = ctx.get(synth.effort);
   const float effortDb = effortAmt > 0.f ? effortAmt * stepEffort(dt) : 0.f;
-  const float dyn = std::min(0.f, ctx.get(synth.dynamics) - ctx.get(synth.velDyn) * (1.f - velocity) + effortDb);
+  const float dyn = std::min(0.f, ctx.get(synth.dynamics) - ctx.get(synth.velDyn) * (1.f - velocity) + effortDb + slurDb);
   vox::Shaping sh;
   // (without the effort's wander, which would reshape the tract all the time)
   sh.ring = std::clamp(ctx.get(synth.ring) + kRingPerDb * (dyn - effortDb - kRingCentreDb), 0.f, 1.f);
@@ -1088,7 +1267,8 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   const float r = ctx.get(synth.rough);
   p.jitter = 0.002f + 0.02f * r * r;
   p.shimmer = 0.01f + 0.08f * r * r;
-  p.vibCents = ctx.get(synth.vibDepth) * std::max(0.3f, 1.f - kVibPerDb * below);
+  straightNow += (1.f - std::exp(-dt / 0.08f)) * ((synth.straightOn ? 1.f : 0.f) - straightNow);
+  p.vibCents = (1.f - straightNow) * ctx.get(synth.vibDepth) * std::max(0.3f, 1.f - kVibPerDb * below);
   p.vibRate = ctx.get(synth.vibRate);
   p.vibOnset = ctx.get(synth.vibOnset);
   p.vibIrregular = ctx.get(synth.vibIrregular);
@@ -1104,7 +1284,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   // model would give on its own.
   const float centre = vox::alongLength(vox::kRangeCentre, length);
   const float oct = std::clamp(std::log2(f0 / centre), -kRangeOctaves, kRangeOctaves);
-  const float target = std::min(kMaxVoiceDb, kFullVoiceDb + dyn + ctx.get(synth.pitchLevel) * oct);
+  const float target = std::min(kMaxVoiceDb, kFullVoiceDb + dyn + ctx.get(synth.pitchLevel) * (oct + (offset + runNow) / 1200.f));
   // the guard: how far the voice's own raw level is above what the table expects
   // (the level is set for the Rd without the onset's offset, so a pressed start is louder and a
   // breathy one quieter, as they would be)
@@ -1121,6 +1301,23 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   phGainPrevDb = phGainDb;
   gainDb = newGainDb;
   gainValid = true;
+
+  // Amplitude: the kit's env1 while the key is down; after key-up the level holds through the
+  // diphthong's glide and the coda, then fades over env1.release.
+  const float* env = ctx.envSamples(1);
+  if (released && tailDone && !fading) fading = true;
+  const float rel = quickFade ? 0.04f : std::max(fallCt > 0.f ? kFallFade * 0.001f * ctx.get(synth.fallTime) : 0.002f, ctx.get(synth.envRelease));
+  const float k = std::exp(-kFadeDb / 20.f * 2.30258509f / (rel * sr));
+  const float floorFall = std::exp(-1.f / (kRestrikeFall * sr));
+  for (int i = 0; i < out.frames; ++i) {
+    if (!released) {
+      amp = std::max(env[i], ampFloor);
+      ampFloor *= floorFall;
+    }
+    else if (fading) amp *= k;
+    else amp = heldAmp;
+    ampNow[i] = amp;
+  }
 
   std::fill(buf, buf + out.frames, 0.f);
   // Speech transitions: on from the first measured edge until the vowel has been handed back.
@@ -1182,10 +1379,16 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     }
     if (toned) {  // (the tap is at full voicing)
       const float rise = smoothstep01(toneAge / (kToneAttack + std::max(0.f, hardness) * (kHardAttack - kToneAttack)));
-      const float to = edge ? 1.f : std::max(toneFrom * std::exp(-toneAge / kToneAttack), std::min(voicing, rise) * std::exp2((glideDb - kBloomDb * bloom) * (1.f / 6.0206f))), by = std::min(to - toneVoicing, float(out.frames) / (kToneRise * sr)) / float(out.frames);
+      const float to = edge ? 1.f : std::min(voicing, rise) * std::exp2((glideDb - kBloomDb * bloom) * (1.f / 6.0206f)), by = std::min(to - toneVoicing, float(out.frames) / (kToneRise * sr)) / float(out.frames);
       // (applied after the filters, below: they still hold some of the last note, which would come up with
       // a new one. The breath rises with the voice.)
-      for (int i = 0; i < out.frames; ++i) toneRise[i] = toneVoicing += by;
+      // Under it, the level the last note had faded to dies away. It's a level as heard, so the new
+      // envelope (which starts low) is divided out: multiplied in twice, it was a click.
+      const float fromFall = std::exp(-1.f / (kToneAttack * sr));
+      for (int i = 0; i < out.frames; ++i) {
+        toneRise[i] = std::max(toneVoicing += by, toneFrom / std::max(ampNow[i], 1e-3f));
+        toneFrom *= fromFall;
+      }
     }
     voiced.process(tap, wet, out.frames);
     noisy.process(hiss, wet, out.frames);
@@ -1207,23 +1410,11 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   // (held through a measured transition: letting go in a stop's silence would make its burst jump)
   if (cur.role != kEdge)
     for (int i = 0; i < out.frames; ++i) rawPower += a * (buf[i] * buf[i] - rawPower);
-  // Amplitude: the kit's env1 while the key is down; after key-up the level holds through the
-  // diphthong's glide and the coda, then fades over env1.release.
-  const float* env = ctx.envSamples(1);
-  if (released && tailDone && !fading) fading = true;
-  const float rel = quickFade ? 0.04f : std::max(0.002f, ctx.get(synth.envRelease));
-  const float k = std::exp(-kFadeDb / 20.f * 2.30258509f / (rel * sr));
   const float step = (g1 - g0) / float(out.frames);
-  const float entryRise = 1.f / (entrySec * sr), floorFall = std::exp(-1.f / (kRestrikeFall * sr));
+  const float entryRise = 1.f / (entrySec * sr);
   for (int i = 0; i < out.frames; ++i) {
-    if (!released) {
-      amp = std::max(env[i], ampFloor);
-      ampFloor *= floorFall;
-    }
-    else if (fading) amp *= k;
-    else amp = heldAmp;
     entry = std::min(1.f, entry + entryRise);
-    out.add(i, buf[i] * (g0 + step * float(i + 1)) * amp * smoothstep01(entry));
+    out.add(i, buf[i] * (g0 + step * float(i + 1)) * ampNow[i] * smoothstep01(entry));
   }
   if (fading) {
     fadeAge += dt;
