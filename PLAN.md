@@ -1,9 +1,25 @@
 # Vox development plan
 
-Vox is a physically modelled singing voice on synthkit. The research behind it
+Vox is a singing voice on synthkit, physically modelled and learned from real singers. The research behind it
 is in [10d6/instrument-research](https://github.com/10d6/instrument-research)
 (`docs/voice/`, `data/voice_measurements/`, `tools/voice_proto/`). This page is
 the working plan; update it when a milestone lands or a decision changes.
+
+## Where it stands (30 December 2026)
+
+The singer voices are the main sound, with expressive slurs and techniques, one control for each job, and a few consonants to
+start notes with. Lyrics work and are on hold. The owner called this a good stopping point.
+
+**Next, for the owner to choose from:**
+- **Runs:** each note's loudness could vary as its timing does, if they sound mechanical.
+- **Twang and Nasal on the singers:** greyed out now; they'd need an EQ version, or measurements.
+- **Singer presets that scoop by themselves** (`scoop.when` at Phrase starts).
+- **Onset on Modelled** does nothing on a note struck before the last has died away (the singers' does).
+- **Brightness on Modelled includes Ring** (similarity 0.89). Separating them changes the presets.
+- **M4, choir**, and the rest of M5 (blue notes, register flips, grit).
+
+**Before a release (`v*` tag):** choose a licence, put `NOTICE.md`'s credits in the plugin zips and the page's about
+text ([`LICENSING.md`](LICENSING.md)), and remember that parameter IDs are permanent from then on.
 
 ## Decisions (December 2026)
 
@@ -15,6 +31,9 @@ the working plan; update it when a milestone lands or a decision changes.
 | UI | synthkit's standard page. A custom page (vowel map, singer figure) is a later decision |
 | Order after M2 | words (M3) first, then choir (M4) |
 | Consonants | measured from speech (Hi-Fi TTS speaker 8051, CC BY 4.0, credited), around Vox's own vowels; decided 22 December |
+| Focus | performance and the sound of the vowels, with a few consonants; full speech on hold; decided 29 December |
+| Large neural singers | for comparison only. Vox learns from recordings of real singers, not from one model's output |
+| Controls | one control for each job; settings that do nothing are greyed out, finer ones under Advanced; decided 30 December |
 | Licence | none chosen yet; see [`LICENSING.md`](LICENSING.md) for the most permissive option the inputs allow today |
 
 ## Milestones
@@ -74,7 +93,7 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 ### Voice quality (after M2) — PR #7
 - From the owner's listening notes: breath noise was a hiss above 4 kHz (now breath-band and
   pulsing with the voice), and the pitch flutter was three fixed sines (now slow random wander
-  of pitch, loudness and Rd, on `src.variation`). Details: [`docs/voice-quality.md`](docs/voice-quality.md).
+  of pitch, loudness and Rd, on `voice.variation`). Details: [`docs/voice-quality.md`](docs/voice-quality.md).
 - The attack waits for M3's consonants. Still open from the model review: source–tract
   interaction ("level 2"), to try as a separate experiment alongside M3 with before/after
   renders; an A/B page against VocalSet clips when serious tweaking needs the owner's ear.
@@ -83,12 +102,17 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 - `voice.singer`: held vowels with a tone learned from real singers (VocalSet), which the owner preferred to the
   modelled tract. [`docs/singer-tones.md`](docs/singer-tones.md).
 
+### Slurs, techniques and settings — PRs #17 and #18
+- #17: slurs that keep up with quick playing; scoop, fall, run and straight tone ([`docs/techniques.md`](docs/techniques.md)); a click fixed.
+- #18: settings that did nothing on the singers fixed or greyed out; overlapping ones merged
+  ([`docs/parameters.md`](docs/parameters.md), "One control for each job"; patch version 2); two bursts fixed; measuring tools.
+
 ### Vowels first (owner's decision, 29 December 2026) — PR #14
 - **The focus is performance and the sound of the vowels, with a few consonants.** Full speech is on hold: the
   lyrics stay as they are, no more work on them for now.
 - `vowel.start`: M, N, L, W, Y, D or B before the vowel, with lyrics off. The vowel controls are greyed out
   while lyrics are on, where they do nothing.
-- `voice.effort` ([`docs/effort.md`](docs/effort.md)) and `vowel.move` ([`docs/vowel-movement.md`](docs/vowel-movement.md)),
+- `voice.variation` ([`docs/effort.md`](docs/effort.md)) and `vowel.move` ([`docs/vowel-movement.md`](docs/vowel-movement.md)),
   sized on real singers (vocadito).
 - Tried and dropped: copying singers' pitch and loudness curves (worse to the owner), slow vowel settling (inaudible).
 
@@ -110,7 +134,7 @@ Details in [`docs/lyrics.md`](docs/lyrics.md).
   [`docs/intelligibility.md`](docs/intelligibility.md); method and lessons: [`docs/lessons.md`](docs/lessons.md)). The
   full inventory, projected and voiced endings, vowels placed for singing, consonants that follow the
   playing pace.
-- **Next, in this order** (the owner decides):
+- **When lyrics are taken up again** (the owner decides):
   1. **Known faults:** the weak final t and k of "but" and "like"; b/d/g, m/n and v/f at word ends.
   2. **Look-ahead for DAW tracks:** with the notes known in advance, sing consonants early so the vowel lands on
      the beat. Needs reported latency and a switch, since live playing must stay without it.
@@ -132,7 +156,8 @@ Details in [`docs/lyrics.md`](docs/lyrics.md).
 - Self-oscillating folds stay an offline research track.
 
 ## Throughout
-- Kit gaps go to synthkit as PRs (doc or code), then the submodule moves.
+- Kit gaps go to synthkit as PRs (doc or code), then the submodule moves. Known gap: a synth with its own slurs can't
+  switch the kit's Glide off. Vox leaves it off the page, but a DAW still lists it.
 - vox becomes the home of the voice DSP; the research prototype's README will
   point here.
 - Every imported resource goes in `LICENSING.md`'s ledger in the same PR.

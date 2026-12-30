@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Opera bass",
   "params": {
     "tract.length": 18.5,
@@ -20,6 +20,6 @@
     "vib.irregular": 0.2,
     "onset.type": 0.1,
     "legato.time": 120,
-    "src.variation": 0.3
+    "voice.variation": 0.88
   }
 }

@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Hymn: Amazing Grace",
   "params": {
     "lyric.on": 1

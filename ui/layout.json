@@ -20,22 +20,25 @@
           "info": "How much a soft key strike takes off the dynamics (dB at the softest velocity)."
         },
         {
-          "param": "voice.effort",
-          "info": "How much the singer's effort wavers: loudness and brightness rise and fall together. 1 is what real held notes do; 0 is perfectly steady."
-        },
-        {
           "param": "voice.pitchLevel",
           "info": "How much louder the voice gets per octave up its range, as singers push more breath on high notes (8–9 dB per octave measured; 0 keeps every note equal)."
         },
         {
-          "param": "voice.register",
-          "type": "segmented",
-          "info": "Chest (M1) or head (M2). Auto picks by pitch for this tract length, per note, and switches within a legato line only once well past the break."
+          "param": "voice.variation",
+          "info": "How much the singing wavers by itself: loudness, brightness and pitch, slowly and together. 1 is what real singers do on held notes; 0 is perfectly steady."
         },
         {
           "param": "voice.support",
           "info": "How well the singer holds pitch against dynamics: low support lets crescendos go sharp and soft notes sag flat."
+        },
+        {
+          "param": "out.gain",
+          "info": "A sound's own level, so quiet and loud presets match. For everyday volume use Volume at the top."
         }
+      ],
+      "advanced": [
+        "voice.support",
+        "out.gain"
       ]
     },
     {
@@ -99,20 +102,49 @@
       ]
     },
     {
-      "title": "Resonance",
+      "title": "Tone",
       "controls": [
         {
           "param": "voice.bright",
-          "size": "large",
-          "info": "Dark to bright: the 'forward / back' axis singers talk about. Bright adds ring, spreads the lips and presses the source a little; dark rounds the lips and softens it."
+          "info": "The main tone control, dark to bright. On Modelled, bright also adds some Ring and a firmer source.",
+          "size": "large"
         },
         {
           "param": "voice.ring",
-          "info": "The singer's formant: a narrow tube just above the vocal folds inside a wide pharynx, which gathers F3–F5 into one peak near 3 kHz. Classical singers use it to carry over an orchestra. Grows a little with dynamics."
+          "info": "A peak near 3 kHz only, the 'singer's formant' opera singers use to carry over an orchestra. Grows a little with dynamics."
+        },
+        {
+          "param": "src.rd",
+          "info": "How firmly the vocal folds close: pressed and edgy at the left, relaxed and soft at the right. It adds no air (that's Breath). Softer dynamics relax it further. CC 74."
+        },
+        {
+          "param": "src.breath",
+          "info": "Air in the voice: noise under the note, shaped by the vowel. More as you sing softer. For air only at the start of a note, use Onset."
+        },
+        {
+          "param": "src.rough"
+        },
+        {
+          "param": "tract.length",
+          "info": "Vocal tract length, glottis to lips: about 13.6 cm for a child, 14.5–15 for a woman, 17–18.5 for a man. Longer sounds darker and bigger. Takes effect from the next note."
+        }
+      ]
+    },
+    {
+      "title": "Modelled voice only",
+      "controls": [
+        {
+          "param": "voice.register",
+          "type": "segmented",
+          "info": "Chest or head voice. Auto picks by pitch for this tract length, and in a slurred line switches only once well past the break."
         },
         {
           "param": "voice.twang",
           "info": "Narrowing just above the vocal folds (the aryepiglottic region): bright, cutting, 'megaphone'. Not nasality, which is the Nasal control."
+        },
+        {
+          "param": "tract.nasal",
+          "info": "How far the soft palate opens into the nose (cm²)."
         },
         {
           "param": "voice.tuning",
@@ -121,46 +153,7 @@
         },
         {
           "param": "voice.tuneAmt",
-          "info": "How far the singer goes: 0 keeps each vowel's own shape at every pitch."
-        }
-      ]
-    },
-    {
-      "title": "Singer",
-      "controls": [
-        {
-          "param": "tract.length",
-          "size": "large",
-          "info": "Vocal tract length, glottis to lips: about 13.6 cm for a child, 14.5–15 for a woman, 17–18.5 for a man. Longer sounds darker and bigger. Takes effect from the next note."
-        },
-        {
-          "param": "tract.nasal",
-          "info": "How far the soft palate opens into the nose (cm²)."
-        },
-        {
-          "param": "out.gain",
-          "info": "Output level after the voice: makes up for soft-sung presets (a close microphone) without changing how they're sung."
-        }
-      ]
-    },
-    {
-      "title": "Source",
-      "controls": [
-        {
-          "param": "src.rd",
-          "size": "large",
-          "info": "Glottal pulse shape (Fant's Rd) at full voice: pressed and bright at the left, breathy at the right. Softer dynamics and head voice add to it. CC 74."
-        },
-        {
-          "param": "src.breath",
-          "info": "Breath noise: turbulence at the glottis, mostly below 4 kHz, pulsing with the voice and shaped by the vowel. Rises as the dynamics get softer."
-        },
-        {
-          "param": "src.variation",
-          "info": "Slow, natural wander of pitch, loudness and voice quality, as no singer holds a note perfectly still. 0.5 matches VocalSet's straight tones (about 10 cents of quick wander); opera is steadier, pop and children looser. Roughness is the fast, cycle-to-cycle kind."
-        },
-        {
-          "param": "src.rough"
+          "info": "How far the singer goes with it: 0 is the same as Off."
         }
       ]
     },
@@ -175,7 +168,7 @@
         },
         {
           "param": "vib.onset",
-          "info": "Time for the vibrato to reach full depth after a note starts (not on legato notes)."
+          "info": "How long after a note starts the vibrato reaches full depth (not on slurs)."
         },
         {
           "param": "vib.irregular",
@@ -184,28 +177,33 @@
       ]
     },
     {
-      "title": "Articulation",
+      "title": "Note starts",
       "controls": [
         {
           "param": "onset.type",
           "size": "large",
-          "info": "How each note starts from silence. Left: aspirate, breath first and the voice ~90 ms later. Middle: balanced. Right: hard, a quick pressed (glottal) start."
+          "info": "How a note begins. Left: air first, then the voice. Middle: soft. Right: a firm, bright attack. Not on slurs, and mostly hidden when the note starts with a consonant."
         },
         {
           "param": "onset.velocity",
-          "info": "How much a hard key strike hardens the onset (and a soft one softens it)."
-        },
+          "info": "How much playing harder firms up the start, and playing softer adds air."
+        }
+      ]
+    },
+    {
+      "title": "Slurs",
+      "controls": [
         {
           "param": "legato.time",
-          "info": "Time a slow legato note change takes, 10 to 90 % of the way (VocalSet singers: 96 ms). It gets shorter by itself when you play faster. Use Mono or Legato voicing."
+          "info": "How long a slur's slide takes, 10 to 90 % of the way, when played slowly (VocalSet singers: 96 ms). Quick playing shortens it in proportion. Use Mono or Legato voicing."
         },
         {
           "param": "legato.overshoot",
-          "info": "How far the pitch swings past the new note before settling (VocalSet: ~15 cents, whatever the interval)."
+          "info": "How far a slur swings past the new note before settling (singers: about 15 cents). Past 50 it's an effect you can hear."
         },
         {
           "param": "legato.prep",
-          "info": "A small dip the other way before the pitch moves (VocalSet: ~9 cents)."
+          "info": "A dip the other way before a slur's slide (singers: about 9 cents). Deep dips delay the slide a little. Only after notes longer than 0.3 s."
         }
       ]
     },
@@ -214,7 +212,7 @@
       "controls": [
         {
           "param": "scoop.when",
-          "info": "Which notes start low and slide up. Holding C1 always works. Every start: each note that isn't slurred. Phrase starts: only after a rest of 0.3 s. Hard notes: those you play harder than Hard from, slurred or not."
+          "info": "Which notes start low and slide up. Holding C1 always works. Every start: each note that isn't slurred. Phrase starts: only after a rest of 0.3 s. Hard notes: those you play harder than Hard from, slurred or not. A scooped slur leaves out the Preparation dip."
         },
         {
           "param": "scoop.above",
@@ -226,7 +224,7 @@
         },
         {
           "param": "scoop.depth",
-          "info": "How far below the note a scoop starts. In a set of 40 songs, scoops were mostly 100 to 180 cents deep."
+          "info": "How far below the note a scoop starts (in 40 songs, mostly 100 to 180 cents). To make harder notes scoop deeper, send Velocity here in the mod matrix."
         },
         {
           "param": "scoop.time",
@@ -237,13 +235,13 @@
           "info": "Left: leaves the low note at once and eases into the new one. Right: stays low, then rises late."
         },
         {
-          "param": "scoop.velocity",
-          "info": "Right: harder notes scoop deeper, softer ones less. Left: the other way round. Only with Set depth."
-        },
-        {
           "param": "scoop.vary",
           "info": "How much depth and length change from one scoop to the next. At 1, as much as in the 40 songs."
         }
+      ],
+      "advanced": [
+        "scoop.shape",
+        "scoop.vary"
       ]
     },
     {
@@ -281,7 +279,29 @@
     },
     {
       "kit": "env1",
-      "title": "Amp envelope"
+      "title": "Amp envelope",
+      "advanced": [
+        "env1.attack",
+        "env1.decay",
+        "env1.sustain",
+        "env1.velocity",
+        "env1.relVel"
+      ]
+    },
+    {
+      "title": "Voicing",
+      "controls": [
+        {
+          "param": "voiceMode",
+          "info": "Poly: chords. Mono and Legato: one note at a time, with slurs between held notes (set in Slurs)."
+        },
+        {
+          "param": "bendRange"
+        },
+        {
+          "param": "sk.halfPedal"
+        }
+      ]
     },
     {
       "kit": "lfo1"
@@ -289,9 +309,6 @@
     {
       "kit": "modMatrix",
       "wide": true
-    },
-    {
-      "kit": "voices"
     }
   ],
   "keyboard": true,
@@ -336,10 +353,18 @@
     },
     "voice.tuneAmt": {
       "when": {
-        "param": "voice.singer",
-        "is": 0
+        "all": [
+          {
+            "param": "voice.singer",
+            "is": 0
+          },
+          {
+            "param": "voice.tuning",
+            "isNot": 0
+          }
+        ]
       },
-      "why": "Only for the Modelled singer. The others have this in their recorded tone."
+      "why": "Only for the Modelled singer, with Resonance tuning on."
     },
     "tract.nasal": {
       "when": {
@@ -347,6 +372,92 @@
         "is": 0
       },
       "why": "Only for the Modelled singer. The others have this in their recorded tone."
+    },
+    "voice.register": {
+      "when": {
+        "param": "voice.singer",
+        "is": 0
+      },
+      "why": "Only for the Modelled singer. The others use their own register at each pitch; for a lighter or stronger tone use Brightness."
+    },
+    "legato.time": {
+      "when": {
+        "param": "voiceMode",
+        "isNot": 0
+      },
+      "why": "Slurs and runs need Mono or Legato (in Voicing)."
+    },
+    "legato.overshoot": {
+      "when": {
+        "param": "voiceMode",
+        "isNot": 0
+      },
+      "why": "Slurs and runs need Mono or Legato (in Voicing)."
+    },
+    "legato.prep": {
+      "when": {
+        "param": "voiceMode",
+        "isNot": 0
+      },
+      "why": "Slurs and runs need Mono or Legato (in Voicing)."
+    },
+    "run.when": {
+      "when": {
+        "param": "voiceMode",
+        "isNot": 0
+      },
+      "why": "Slurs and runs need Mono or Legato (in Voicing)."
+    },
+    "run.speed": {
+      "when": {
+        "param": "voiceMode",
+        "isNot": 0
+      },
+      "why": "Slurs and runs need Mono or Legato (in Voicing)."
+    },
+    "run.key": {
+      "when": {
+        "any": [
+          {
+            "param": "voiceMode",
+            "isNot": 0
+          },
+          {
+            "param": "scoop.from",
+            "is": 1
+          }
+        ]
+      },
+      "why": "For runs (Mono or Legato) and for scoops from a Scale note."
+    },
+    "run.scale": {
+      "when": {
+        "any": [
+          {
+            "param": "voiceMode",
+            "isNot": 0
+          },
+          {
+            "param": "scoop.from",
+            "is": 1
+          }
+        ]
+      },
+      "why": "For runs (Mono or Legato) and for scoops from a Scale note."
+    },
+    "scoop.above": {
+      "when": {
+        "param": "scoop.when",
+        "is": 3
+      },
+      "why": "Only when Scoop is set to Hard notes."
+    },
+    "scoop.depth": {
+      "when": {
+        "param": "scoop.from",
+        "is": 0
+      },
+      "why": "The scale sets the depth. Turn Scoop from to Set depth to choose it."
     }
   }
 }

@@ -15,10 +15,11 @@ SCOOP, FALL, RUN, STRAIGHT = 24, 26, 28, 29
 bad = 0
 
 
-def pitch(notes, vel=90, **par):
+def pitch(notes, vel=90, mod=None, **par):
     """MIDI pitch every 5 ms (nan where silent) for (start, end, note[, velocity]) with vibrato and drift off."""
     p = json.load(open(os.path.join(ROOT, "presets/singer-female-1.json")))
     p["params"].update({"voiceMode": 2, "vib.depth": 0, "vowel.start": 0, "scoop.vary": 0, **par})
+    if mod: p["mod"] = mod
     notes = [(*q, vel)[:4] for q in notes]
     ev = [{"t": a, "on": n, "vel": v} for a, b, n, v in notes] + [{"t": b, "off": n} for a, b, n, v in notes]
     ev.sort(key=lambda e: (e["t"], "on" in e))
@@ -74,8 +75,8 @@ half = []
 for shape in (-1, 0, 1):
     m = pitch(three[:1], **{"scoop.when": 1, "scoop.time": 300, "scoop.shape": shape}); half.append(float(np.nanargmax(at(m, .12, .6) > 66) * 5))
 check("scoop shape", half[0] < half[1] < half[2], f"half-way after {half} ms for early, middle, late")
-d = [low_at(pitch([(.1, .7, 67, v)], **{"scoop.when": 1, "scoop.velocity": 1}), .1) for v in (45, 120)]
-check("velocity to scoop", d[1] > d[0] + .8, f"{d} semitones below at velocity 45 and 120")
+d = [low_at(pitch([(.1, .7, 67, v)], **{"scoop.when": 1}, mod=[{"src": "velocity", "dst": "scoop.depth", "amt": 0.5}]), .1) for v in (45, 120)]
+check("velocity to scoop depth in the mod matrix", d[1] > d[0] + .8, f"{d} semitones below at velocity 45 and 120")
 m = pitch([(.1 + k, .7 + k, 67) for k in range(8)], **{"scoop.when": 1, "scoop.vary": 1}); d = [low_at(m, .1 + k) for k in range(8)]
 check("scoop variation", max(d) - min(d) > .5, f"{d}")
 for name, notes, par in (("fall, D1 held", [(.05, 1.5, FALL), (.1, 1., 67)], {}), ("fall, every end", [(.1, 1., 67)], {"fall.when": 1})):

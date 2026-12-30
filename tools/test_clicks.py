@@ -76,6 +76,15 @@ for vm in (0, 2):
     n = sum(len(rnd(sys.argv[1], s, vm)[0]) for s in range(12))
     total += n
     print(f"voice mode {vm}: {n} clicks in 480 notes")
+# Slurred onto a consonant from the first vowel: no burst (the layer's first frame was once blank, 14 dB over the note)
+for lo, hi in ((59, 57), (55, 59), (60, 67)):
+    ev = [{"t": .2, "on": lo, "vel": 100}, {"t": .8, "on": hi, "vel": 110}, {"t": .9, "off": lo}, {"t": 1.6, "off": hi}]
+    json.dump({"patch": {"format": 1, "synth": "vox", "name": "c", "params": {"lyric.on": 1, "voiceMode": 2}, "custom": {"lyric": H}}, "length": 2.2, "events": ev}, open(TMP + "/b.json", "w"))
+    r = subprocess.run([sys.argv[1], TMP + "/b.json", "--out", TMP + "/b.wav"], capture_output=True, text=True); assert r.returncode == 0, r.stderr
+    x, sr = sf.read(TMP + "/b.wav"); x = np.abs(x.mean(1) if x.ndim > 1 else x); at = lambda a, b: x[int(a * sr):int(b * sr)].max()
+    over = 20 * np.log10(at(.79, .86) / max(at(.5, .78), at(1.2, 1.5)))
+    total += over > 3
+    print(f"slur {lo} to {hi} onto a consonant: {over:.1f} dB over the notes around it (limit 3)")
 for preset, down in (("singer-female-1", 0), ("singer-male-2", 12)):
     for vm in (1, 2):
         w, t, sd = max(singer(sys.argv[1], preset, s, vm, down) + (s,) for s in range(8))

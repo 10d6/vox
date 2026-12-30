@@ -20,7 +20,8 @@ Vox now sets each voice's gain so its level follows the dynamics control instead
    `−22 + dynamics + pitchLevel × octaves from the range centre`, the octaves clamped to ±1.5
    and the whole capped at −12.
    - *Range centre* by tract length [T]: child (13.6 cm) C5, woman (14.6) A4, man (17.1) G3,
-     bass (18.5) D3, log-interpolated between.
+     bass (18.5) D3, log-interpolated between. A singer's tone keeps its own (14.6 cm or 17.5 cm) whatever the
+     tract length is set to: there the length is a colour, and it moved the level by up to 20 dB.
    - *Level per octave*, default 6 dB [T]. Measured: 8.8 dB/octave for men, 15.9 for women
      across VocalSet's messe di voce [V], 8–9 dB per octave in the literature [V]. 6 keeps chords
      playable; raise it for realism.
@@ -51,6 +52,8 @@ gesture on the mod wheel, not modelled.
 
 ## Register
 
+Modelled only: a singer's tone has her own register at each pitch ([`singer-tones.md`](singer-tones.md)).
+
 `voice.register`: Auto, Chest (M1), Head (M2). Head adds 0.3 to Rd and 50 % to the breath noise
 (research KB §10 [D/T]); the level is compensated like any Rd change, so head voice is softer in
 timbre, not in level.
@@ -74,7 +77,7 @@ past the break, then crossfades over 40 ms. The break's small pitch jump is not 
   The kit's envelope velocity is off.
 - Mod wheel (CC 1) → dynamics: hold a note and draw a messa di voce.
 - Aftertouch → vibrato depth (Init's mod route, +60 ct at full pressure).
-- CC 74 → pressed–breathy, as before.
+- CC 74 → Pressed–relaxed.
 
 ## Credits
 

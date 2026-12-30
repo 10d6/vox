@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Nasal hum",
   "params": {
     "tract.length": 14.6,
@@ -18,6 +18,6 @@
     "vib.onset": 0.5,
     "onset.type": -0.3,
     "out.gain": 14,
-    "src.variation": 0.6
+    "voice.variation": 1.25
   }
 }

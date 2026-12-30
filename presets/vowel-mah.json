@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Vowels: Mah",
   "params": {
     "tract.length": 14.8,
@@ -21,7 +21,7 @@
     "vib.irregular": 0.3,
     "onset.type": 0.0,
     "legato.time": 95,
-    "src.variation": 0.4,
+    "voice.variation": 1,
     "vowel.start": 1
   }
 }

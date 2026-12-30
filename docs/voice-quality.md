@@ -45,7 +45,7 @@ Result:
 | Pop intimate | −7 | 0 | −5 | −14 | −14 | −19 | −27 |
 | Choir alto (before: −14 / −11 at 4k / 8k) | −9 | 0 | −3 | −12 | −14 | −24 | −33 |
 
-## Variation (`src.variation`)
+## Variation (`voice.variation`; its 1 is 0.4 on the scale below)
 
 Real voices wander slowly in pitch, loudness and quality even on a "straight" note; the
 prototype had three fixed sines (12.7, 7.1, 4.7 Hz, ±6 cents), which repeat mechanically.
@@ -64,16 +64,18 @@ audio), 2–12 Hz wander as peak-to-peak per 0.25 s, VocalSet's measure for stra
 | | 2–12 Hz | Drift below 2 Hz | Loudness SD (10 ms) |
 |---|---|---|---|
 | Before (sines) | 7.1 ct | 1.9 ct | 0.18 dB |
-| Variation 0.5 (default) | 10.6 ct | 11.1 ct | 0.59 dB |
+| Variation 0.5 (the default then) | 10.6 ct | 11.1 ct | 0.59 dB |
 | Variation 1 | 20.4 ct | 22.7 ct | 1.15 dB |
 | VocalSet straight tones | 10.4 ct (long tones), 13.2 (excerpts) | — | — |
 
-Presets: opera 0.3, countertenor 0.35, MT legit 0.4, MT belt 0.45, choir 0.5, nasal hum 0.6,
-pop 0.65, child 0.75. `src.rough` remains the fast, cycle-to-cycle irregularity (jitter and
+Since then this and Effort variation ([`effort.md`](effort.md)) are one control, `voice.variation`. Presets: opera 0.88,
+countertenor 0.94, the singers and MT legit 1, MT belt 1.06, choir 1.12, nasal hum 1.25, pop 1.31,
+child 1.44. `src.rough` remains the fast, cycle-to-cycle irregularity (jitter and
 shimmer).
 
 ## Not changed
 
 - **Frequency-dependent losses.** Planned in case the upper formants rang when breath excited
   them; once the hiss was gone there was nothing left to fix there.
-- **The attack.** The owner's first item; consonants (M3) are the main answer.
+- **The attack.** The owner's first item. Consonants (M3) were the first answer, the singers' soft starts
+  ([`singer-tones.md`](singer-tones.md)) the second.

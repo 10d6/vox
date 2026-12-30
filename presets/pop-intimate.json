@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Pop intimate",
   "params": {
     "tract.length": 15.0,
@@ -23,6 +23,6 @@
     "legato.overshoot": 8,
     "legato.prep": 4,
     "out.gain": 10,
-    "src.variation": 0.65
+    "voice.variation": 1.31
   }
 }

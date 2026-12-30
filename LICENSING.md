@@ -5,7 +5,7 @@ allow, so the choice can be made later without re-auditing everything.
 
 ## The most permissive licence currently possible
 
-As of 7 December 2026: **any licence for Vox's own code, including a
+As of 30 December 2026 (nothing since 7 December made it stricter): **any licence for Vox's own code, including a
 public-domain-equivalent one (0BSD, MIT-0, Unlicense) or MIT**, with four
 conditions that no code licence can remove:
 
@@ -43,15 +43,16 @@ imports something.
 | `story2008_*`, `story_hillenbrand1995_*` | MRI-seeded shapes (optional) | CC0 (facts) | cite Story 2008 (courtesy) | 2026-12-06 |
 | `lf_rd_source_table.csv` | Rd per dB of dynamics (M2a, via the research's derivation) | CC0 (model) | none | 2026-12-06 |
 | `vocalset_*` | in use (M2a): couplings to dynamics, vibrato defaults, level per octave; transitions (M2c) | CC BY 4.0 | credit "VocalSet (Wilkins et al., 2018)": done in `NOTICE.md` | 2026-12-06 |
-| `rosen2024_*` | breath pressure (M2) | CC BY 4.0 | credit "Rosen, Veillette & Nusbaum (2024)" | 2026-12-06 |
+| `rosen2024_*` | planned for breath pressure; nothing in Vox comes from it so far | CC BY 4.0 | credit "Rosen, Veillette & Nusbaum (2024)" | 2026-12-06 |
 | `librispeech_*` | in use: consonant levels (M3a) and fricative spectra (M3b, templates copied into `tools/librispeech_templates.h`), both in `src/dsp/phoneme_levels.h`; formant checks | CC BY 4.0 | credit "LibriSpeech (Panayotov et al., 2015)": done in `NOTICE.md` | 2026-12-07 |
-| VocalSet recordings (female1, female6, male1, male4, male11) | the singer tones, `src/dsp/singer_tones_data.h` | CC BY 4.0 | credit in NOTICE.md; fitted spectra, no audio | 2026-12-29 |
-| `vocadito_*` | scoops and falls (M5); the sizes of `vowel.move` and `voice.effort` | CC BY 4.0 | credit "vocadito (Bittner et al., 2021)" | 2026-12-06 |
+| VocalSet recordings (female1, female6, male1, male4, male11) | the singer tones, `src/dsp/singer_tones_data.h`; how slurs and note starts are shaped (`tools/measure_slurs.py`, `measure_starts.py`) | CC BY 4.0 | credit in NOTICE.md; fitted spectra, no audio | 2026-12-29 |
+| `vocadito_*` | in use: the Scoop defaults and variation (`tools/measure_scoops.py`); the sizes of `vowel.move` and `voice.variation` | CC BY 4.0 | credit "vocadito (Bittner et al., 2021)": done in `NOTICE.md` | 2026-12-06 |
 | `emvd_*`, `distortion_subharmonics_*` | grit and distortion (M5) | CC BY 4.0 | credit EMVD (Tailleur et al., 2024) and VocalSet | 2026-12-06 |
 | CMUdict (cmusphinx/cmudict @ 7479086) | in use (M3a): lyric dictionary, embedded in `ui/custom.js` by `tools/make_dictionary.py` | BSD-2-Clause (CMU) | keep the notice with source and binaries: done in `ui/custom.js` and `NOTICE.md` | 2026-12-07 |
 | Hi-Fi TTS, speaker 8051 (Bakhturina et al. 2021) | `src/dsp/speech_units_data.h`: spectra measured from the recordings | CC BY 4.0 | **attribution must travel with Vox and anything built from it**; accepted by the owner | 2026-12-22 |
 | charsiu/en_w2v2_fc_10ms | build-time phone alignment only; downloaded, not in the repo | not audited | nothing of it ships | 2026-12-22 |
-| Kokoro, WORLD (pyworld), wav2vec2, Whisper | `tools/intelligibility/` only: test speech and scoring; downloaded, not in the repo | not audited for shipping | test only: ship no output or derived numbers | 2026-12-22 |
+| SoulX-Singer | listening comparison only, in December 2026; not in the repo, and no number in Vox comes from it | weights Apache-2.0; songs it was trained on not disclosed; its evaluation set is CC BY-NC | use neither its output nor that set for anything shipped | 2026-12-29 |
+| Kokoro, WORLD (pyworld), wav2vec2, Whisper | `tools/intelligibility/` (test speech and scoring) and, for WORLD, the measuring tools and `make_singer_tones.py`; downloaded, not in the repo | not audited for shipping | test only: ship no output or derived numbers | 2026-12-22 |
 
 Not to be used for anything shipped: non-commercial sets (choir multitracks,
 phonation-mode and CVT datasets, GTSinger and similar) and GPL code

@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Child",
   "params": {
     "tract.length": 13.6,
@@ -15,6 +15,6 @@
     "vib.depth": 5,
     "vib.irregular": 0.5,
     "onset.type": 0.0,
-    "src.variation": 0.75
+    "voice.variation": 1.44
   }
 }

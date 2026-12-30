@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "MT belt",
   "params": {
     "tract.length": 14.6,
@@ -25,6 +25,6 @@
     "legato.time": 80,
     "legato.overshoot": 20,
     "legato.prep": 6,
-    "src.variation": 0.45
+    "voice.variation": 1.06
   }
 }

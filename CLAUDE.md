@@ -19,11 +19,12 @@ from CI at milestones.
    `vendorCode` and `bundleId` never change once released. Patches store real
    units.
 5. **Verify by rendering** before every PR: `--check`, `tools/test_singing.py` and
-   `tools/test_clicks.py` pass, and look at the renders when the change is
+   `tools/test_clicks.py`, `test_techniques.py` and `test_settings.py` pass (read all of
+   their output, and the exit codes), and look at the renders when the change is
    audible. When the owner reports a fault, believe it, reproduce it the way he
    plays (gaps, overlaps, voice mode, the live page), and add a check that fails
    on the faulty build. **Read [`docs/lessons.md`](docs/lessons.md) before working
-   on lyrics or judging the voice**: how to measure it, theories already ruled
+   on lyrics, judging the voice or adding a voice or a setting**: how to measure it, theories already ruled
    out, known faults.
 6. Escape hatches and custom state (API.md §4, §5a) are the way to do unusual
    things. A feature moves into the kit when a second synth needs it.
@@ -57,6 +58,18 @@ from CI at milestones.
     divided out: a new source spectrum means remaking it (docs/speech-edges.md). CI's `--check` steps fail otherwise. (`shaping.h` includes `tuning.h`: if it's missing,
     restore it from git before building the tool.)
 
+11. **One control for each job** (docs/parameters.md). Before adding a setting, see whether one does it already
+    (`tools/setting_overlap.py`, the mod matrix). On every voice a setting must do what its label says or be greyed out
+    (`enabledWhen`), and `docs/parameters.md` must list it (`tools/check_docs.py`).
+
+## Working with the owner
+
+- He judges by ear, on the PR's preview and on clips. Send short mp3s (`tools/make_clips.py`) with numbered names, before
+  and after, and ask a few concrete questions about them.
+- Plain words, what changed for the player first. Say what was set by ear and what was measured, and own mistakes.
+- He merges. When a PR builds on one that is still open, say which to merge first.
+- Settle small choices yourself and say what you chose.
+
 ## Fresh workspace
 
 A new session starts without the toolchains. Install them first (Ubuntu; the
@@ -82,9 +95,18 @@ cmake -S . -B build -G Ninja && cmake --build build
 python3 tools/test_singing.py build/vox_render   # word endings, delay, vowels: the faults the owner has heard
 python3 tools/test_clicks.py build/vox_render    # clicks in random playing
 python3 tools/test_techniques.py build/vox_render   # scoop, fall, run, straight tone: the pitch, from renders
+python3 tools/test_settings.py build/vox_render   # every voice setting on the singers: does something, or is greyed out
+python3 tools/check_docs.py build/vox_render   # docs/parameters.md against the build
 python3 tools/compare_renders.py <old vox_render> build/vox_render   # is the sound bit-identical? (kit updates, refactors)
 python3 tools/plot_words.py out.png "L AO1 S T" build/vox_render      # spectrograms, several builds side by side
 python3 synthkit/tools/stress.py build/vox_render 300   # random playing: every note must stop (API.md §10; effects' mix at 0)
+
+# measuring and listening (the first three need pyworld; the datasets' addresses are in each file)
+python3 tools/measure_slurs.py VocalSet/FULL build/vox_render   # singers' slurs and Vox's on the same notes
+python3 tools/measure_starts.py VocalSet/FULL                   # how singers' notes start
+python3 tools/setting_overlap.py build/vox_render               # do two settings do the same job?
+python3 tools/measure_scoops.py vocadito                        # singers' scoops and falls
+python3 tools/make_clips.py "Onset.mp3" apart build/vox_render onset.type=-1 onset.type=1   # a clip for the owner
 
 # browser page (API.md §11)
 cmake -S . -B build-web -G Ninja -DCMAKE_TOOLCHAIN_FILE=synthkit/cmake/wasm32-wasi.cmake && cmake --build build-web

@@ -12,7 +12,8 @@ ledger.
   and pitch to dynamics, its vibrato onset, rate and irregularity defaults, and its level-per-octave
   reference are derived from measurements of VocalSet made in 10d6/instrument-research
   (`data/voice_measurements/vocalset_*`, CC BY 4.0). The tones of the singers
-  in `src/dsp/singer_tones_data.h` are fitted to recordings of its singers female1, female6, male1, male4 and male11. No VocalSet audio is included.
+  in `src/dsp/singer_tones_data.h` are fitted to recordings of its singers female1, female6, male1, male4 and male11,
+  and how those singers slur and start notes shaped Vox's. No VocalSet audio is included.
 
 - **LibriSpeech**: V. Panayotov, G. Chen, D. Povey, S. Khudanpur, "LibriSpeech: an ASR corpus
   based on public domain audio books," ICASSP 2015 (OpenSLR 12), licensed CC BY 4.0. The levels of
@@ -20,6 +21,11 @@ ledger.
   (`src/dsp/phoneme_levels.h`, `tools/librispeech_templates.h`) are derived from measurements of
   LibriSpeech made in 10d6/instrument-research
   (`data/voice_measurements/librispeech_*`, CC BY 4.0). No LibriSpeech audio is included.
+
+- **vocadito**: R. Bittner, K. Pasalo, J. Bosch, G. Meseguer-Brocal, D. Rubinstein, "vocadito: A dataset of solo vocals with
+  f0, note, and lyric annotations," 2021 (https://zenodo.org/records/5578807), licensed CC BY 4.0. How far held vowels' resonances
+  move and how far their loudness and harmonics waver set the sizes of Vox's Vowel movement and Variation controls; how deep and
+  long singers' scoops are guided the Scoop defaults. Measured and adapted; no vocadito audio is included.
 
 ## Cited, no licence terms attached (published facts, CC0 data)
 
@@ -80,6 +86,3 @@ Multi-Speaker English TTS Dataset (E. Bakhturina, V. Lavrukhin, B. Ginsburg, Y. 
 arXiv:2104.01497, http://www.openslr.org/109), licensed under the Creative Commons Attribution 4.0
 International licence (https://creativecommons.org/licenses/by/4.0/). Changed: the recordings were cut
 into speech transitions, analysed into band spectra and selected. No endorsement is implied.
-
-- **vocadito** (Bittner et al., 2021), CC BY 4.0, https://zenodo.org/records/5578807: how far held vowels' resonances
-  move, and how far their loudness and harmonics waver, set the sizes of the Vowel movement and Effort variation controls; how deep and long singers' scoops are guided the Scoop defaults. Measured and adapted; no audio is included.
