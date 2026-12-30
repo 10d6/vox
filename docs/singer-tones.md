@@ -54,6 +54,32 @@ Vox's modelled start reaches 90 % in 18 ms, and on the singers it sounded like a
 dull and bloom (8 dB and 6 dB, 0.12 s). A harder onset (velocity, Onset) blooms less. The breath rises with the
 voice, and a note struck in the last one's fade starts from that level instead of snapping back.
 
+## Consonants to start with
+
+`vowel.start` (lyrics off) used the modelled tract's gestures, cross-faded into the vowel: a hard seam where they met.
+It now plays the measured speech transitions the lyrics use ([speech-edges.md](speech-edges.md)), for whichever of
+ah, eh, ee, oh, oo is nearest the vowel set, for Modelled as well.
+
+- **Trimmed:** it begins 80 ms before the vowel opens (m n l w y) or 55 ms (d b). Whole units take 120-230 ms and start
+  with the end of the word before. It fades in over 25 ms.
+- **In the singer's voice:** the broad difference between her vowel and the speaker's (over about 8 bands each way,
+  15 dB at most) is added to the whole unit. This also applies to lyrics sung with a singer's tone.
+- **Under the vowel:** at most 5 dB below it by the engine's estimate, about 7 measured. High hums came out as loud as the vowel.
+
+The speaker is one woman, speaking; singing consonants may differ.
+
+**W and Y** with a singer's tone don't use the speech. They are quick vowels, so they are her own oo and ee, 7 dB down,
+gliding into the vowel in 0.11 s after 0.03 s. Both vowels are stretched so that their first three resonances travel
+together (`tone::glide`; the resonances were read off the tones). Fading between them alone jumped. The measured Y had a
+patch of the speaker's breath and a 3-6 dB bulge as the vowel opened; m, n and l now have no more breath than the
+vowel, and no start opens louder than it holds.
+
+## A note struck in the last one's fade
+
+Two clicks, both louder with harder strikes: the filters still held the old note's last 8 ms, which came up with the new
+level (11-16 dB in 4 ms; the level is now applied after them), and the first 12 ms kept the old vowel's shape
+before the new consonant (below 35 % of the held level the new shape is now taken at once; a slur still runs on).
+
 ## Limits
 
 - Range: C4-F#5 (women), B2-F4 (men). Outside it the nearest measured pitch is used.
