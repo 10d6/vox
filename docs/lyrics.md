@@ -1,7 +1,8 @@
-# Lyrics (M3a)
+# Lyrics
 
 Vox sings words: type a lyric and each note sings the next syllable. This page covers how the
-text becomes syllables, how syllables are timed against notes, and how each phoneme is made.
+text becomes syllables, how syllables are timed against notes, and how each phoneme is made. The consonants
+themselves are mostly measured speech: [`speech-edges.md`](speech-edges.md).
 
 ## Typing a lyric
 
@@ -43,12 +44,12 @@ lyric starts again from the first.
 
 A syllable is sung in three parts:
 
-1. **Onset** at note-on: its consonants in turn, each for its own length, then a 30 ms glide into
-   the vowel. In live play there is no look-ahead, so the onset starts at the key; anticipating the
-   beat needs the notes in advance (M3c, for sequenced playback).
+1. **Onset** at note-on: the way from its consonants into the vowel. In live play there is no look-ahead, so
+   the onset starts at the key; putting the vowel on the beat needs the notes in advance (planned for
+   sequenced playback).
 2. **Nucleus** while the key is held. A diphthong holds its first element and glides to the
-   second only when the key is released (120 ms), as singers do (research `phonemes.md` §2).
-3. **Coda** after release: the vowel is held at least 60 ms, then the final consonants sound, then
+   second only when the key is released, as singers do (research `phonemes.md` §2).
+3. **Coda** after release (or when the next syllable takes over): the final consonants sound, then
    the voice fades (60 dB over `env1.release`). This is why the synth applies its own envelope
    (`ampEnv` off).
 
@@ -80,7 +81,9 @@ instead of the consonants below: [`speech-edges.md`](speech-edges.md).
 
 ## How phonemes are made
 
-All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target for the tract:
+All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target for the tract. **The vowels are always
+sung this way. The consonants below are the fallback**, for clusters with no measured transition: ordinary
+English rarely reaches them.
 
 - **Vowels** are points on the vowel map (the same map as the Vowel panel). AH0, the schwa, opens to the
   "uh" of "but" when held, as singers do; in the middle of the map it had /er/'s low third formant (2.1 kHz
@@ -98,9 +101,9 @@ All in [`src/dsp/phonemes.h`](../src/dsp/phonemes.h). Each phoneme is a target f
 - **Fricatives** F V TH DH S Z SH ZH (M3b): frication noise entering the tube in front of a
   narrowing, shaped to LibriSpeech's spectra; voiced ones add weak, low voicing. See
   [`fricatives.md`](fricatives.md).
-- **Stops and affricates' closures** are still stand-ins: a closure at the right place, voiced ones
+- **Stops and affricates' closures** are stand-ins (the measured transitions replaced the plan to model them): a closure at the right place, voiced ones
   with a murmur, voiceless ones followed by a short aspiration (breath noise from the glottis).
-  An affricate's release is its real fricative. M3c gives stops a pressure build-up and burst.
+  An affricate's release is its real fricative.
 
 Each consonant's level relative to the vowels (and each fricative's spectrum) is calibrated to LibriSpeech (research
 `data/voice_measurements/librispeech_*`, CC BY 4.0): `tools/calibrate_phonemes.cpp` measures the

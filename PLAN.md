@@ -13,7 +13,8 @@ the working plan; update it when a milestone lands or a decision changes.
 | Architecture | the research's v1: LF/Rd glottal source + Kelly–Lochbaum tract with a nasal branch, at 2× oversampling, starting from `tools/voice_proto/voice_dsp.h` |
 | Controllers | keyboard: velocity, mod wheel, aftertouch, and the page's on-screen wheels and knobs. No MPE or breath controller for now; a CC 2 breath mapping is cheap to add but not a priority. MPE needs a synthkit change and waits until someone plays MPE |
 | UI | synthkit's standard page. A custom page (vowel map, singer figure) is a later decision |
-| Order after M2 | words (M3) or choir (M4): decided after M2 |
+| Order after M2 | words (M3) first, then choir (M4) |
+| Consonants | measured from speech (Hi-Fi TTS speaker 8051, CC BY 4.0, credited), around Vox's own vowels; decided 22 December |
 | Licence | none chosen yet; see [`LICENSING.md`](LICENSING.md) for the most permissive option the inputs allow today |
 
 ## Milestones
@@ -87,8 +88,8 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   sized on real singers (vocadito).
 - Tried and dropped: copying singers' pitch and loudness curves (worse to the owner), slow vowel settling (inaudible).
 
-### M3: Words (chosen next after M2)
-Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
+### M3: Words (chosen next after M2) — singing words since PR #11
+Details in [`docs/lyrics.md`](docs/lyrics.md).
 - **M3a — lyrics and the voiced phonemes** (PR #8): the Lyrics panel (CMUdict, 2-clause BSD,
   embedded; letter-to-sound fallback; maximal-onset syllables; `[phonemes]` and `_`), the lyric
   in custom state, syllables per note (chords share one, melismas in "Detached notes" mode,
@@ -100,11 +101,17 @@ Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
   its EQ fitted to the LibriSpeech band templates (`vox_phonemes`); voiced fricatives with weak, low
   voicing; /r/'s lips set for LibriSpeech's F1–F2. Details and known limits (women's /s/ peak low,
   /v ð/ noisy): [`docs/fricatives.md`](docs/fricatives.md).
-- **Speech transitions (decided 22 December 2026, replaces M3c's plosives):** measured speech around Vox's own
-  held vowel ([`docs/intelligibility.md`](docs/intelligibility.md), [`docs/speech-edges.md`](docs/speech-edges.md)). Steps 1 and 2
-  (the live engine, the full inventory) are done, and consonants follow the playing pace; next confusable endings, then consonants before the beat.
-- **M3c — plosives**: closure pressure and burst; anticipation (consonants before the beat) where
-  the notes are known in advance (sequenced playback).
+- **Speech transitions — done** (PRs #10 and #11, merged 28 December). Decided 22 December in place of M3c's plosives:
+  measured speech around Vox's own held vowel ([`docs/speech-edges.md`](docs/speech-edges.md); why:
+  [`docs/intelligibility.md`](docs/intelligibility.md); method and lessons: [`docs/lessons.md`](docs/lessons.md)). The
+  full inventory, projected and voiced endings, vowels placed for singing, consonants that follow the
+  playing pace.
+- **Next, in this order** (the owner decides):
+  1. **Known faults:** the weak final t and k of "but" and "like"; b/d/g, m/n and v/f at word ends.
+  2. **Look-ahead for DAW tracks:** with the notes known in advance, sing consonants early so the vowel lands on
+     the beat. Needs reported latency and a switch, since live playing must stay without it.
+  3. Slow lyrics in Poly are a little less clear since the delay was cut: rebalance if it bothers the ear.
+- **M3c — plosives: dropped.** Modelled closure pressure and bursts; the measured transitions do this job.
 - Alongside: the source–tract interaction experiment, with before/after renders.
 
 ### M4: Choir

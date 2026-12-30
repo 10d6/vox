@@ -1,8 +1,9 @@
 # Can you hear the words? (direction review, 22 December 2026)
 
-After M3b the owner still couldn't hear most consonants. This page measures that, finds where
-the words are lost, and proposes what to do instead of M3c as planned. **Status: the owner chose
-this direction; step 1 passed the test (68 % / 87 %): [speech-edges.md](speech-edges.md).**
+**A record of the decision, not of Vox today.** After M3b the owner still couldn't hear most consonants.
+This page measured that, found where the words were lost, and proposed measured speech transitions instead of
+M3c. He chose that direction, and it is built: [speech-edges.md](speech-edges.md) has how it works and today's
+scores, [lessons.md](lessons.md) what was learned on the way. "Today" below is M3b.
 
 ## Result
 
@@ -40,9 +41,9 @@ lost. Vox's held vowel is fine: putting it into the speech version costs nothing
   cluster, from one speaker, driven by Vox's source, crossfading to the tract for the held vowel.
 - **Not** a neural singer: those work from a score, while a key press gives no look-ahead.
 
-Steps, each with a pass mark on this test:
+Steps, as proposed (**1, 2 and most of 3 are done**; 4 is next):
 
-1. **Engine proof.** Vox's real source (not WORLD's) through measured transitions for about 60 words,
+1. **Engine proof** (passed: 68 % and 87 %)**.** Vox's real source (not WORLD's) through measured transitions for about 60 words,
    in C++. Pass: ≥ 65 % (wav2vec2) and the owner prefers it by ear. Otherwise stop.
 2. **Inventory.** All English transitions from one CC BY speaker (Hi-Fi TTS, chosen by the owner).
 3. **Fit to the singer.** Formant scaling for tract length; brightness and Rd acting on
@@ -71,4 +72,5 @@ recordings. The owner's own recording would add no conditions.
 ## Found on the way
 
 synthkit frees a released voice after 50 ms of silence, so a final stop's closure (typically 35–60 ms,
-longer when sung) can end the note before its burst. Any version of final stops must handle this.
+longer when sung) could end the note before its burst. It never does in the measured units: they aren't fully
+silent (111 stop endings tested).

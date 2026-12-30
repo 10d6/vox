@@ -1,5 +1,9 @@
 # Fricatives (M3b)
 
+> **Now the fallback.** Since 22 December 2026 most consonants are measured speech
+> ([`speech-edges.md`](speech-edges.md)); this model sings only clusters that have no measurement.
+> `vox_phonemes --check` still guards it.
+
 /f v θ ð s z ʃ ʒ/ are turbulence noise made at a narrowing of the tract and shaped mostly by the
 cavity in front of it (research `docs/voice/phonemes.md` §4). In M3a they were stand-ins (breath
 noise from the glottis); since M3b they are made as follows.
@@ -88,5 +92,5 @@ purpose.) (`vox_phonemes --check --table` prints the current values, with centro
   judged by ear.
 - The noise level doesn't yet depend on airflow (dynamics) or on how narrow the constriction is
   moment to moment; it follows the segment, with an 8 ms ramp.
-- Affricates' closures, and stops, are still the M3a stand-ins until M3c; the fricative part of
-  /tʃ dʒ/ is now real.
+- Affricates' closures, and stops, are the M3a stand-ins, and will stay so: the measured transitions
+  replaced M3c's plosives. The fricative part of /tʃ dʒ/ is real.
