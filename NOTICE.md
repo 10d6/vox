@@ -82,4 +82,4 @@ International licence (https://creativecommons.org/licenses/by/4.0/). Changed: t
 into speech transitions, analysed into band spectra and selected. No endorsement is implied.
 
 - **vocadito** (Bittner et al., 2021), CC BY 4.0, https://zenodo.org/records/5578807: how far held vowels' resonances
-  move, and how far their loudness and harmonics waver, set the sizes of the Vowel movement and Effort variation controls. Measured and adapted; no audio is included.
+  move, and how far their loudness and harmonics waver, set the sizes of the Vowel movement and Effort variation controls; how deep and long singers' scoops are guided the Scoop defaults. Measured and adapted; no audio is included.

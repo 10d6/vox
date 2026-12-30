@@ -197,7 +197,7 @@
         },
         {
           "param": "legato.time",
-          "info": "Time a legato note change takes, 10 to 90 % of the way (VocalSet singers: 96 ms; fast passages ~60, slow ~115). Use Mono or Legato voicing."
+          "info": "Time a slow legato note change takes, 10 to 90 % of the way (VocalSet singers: 96 ms). It gets shorter by itself when you play faster. Use Mono or Legato voicing."
         },
         {
           "param": "legato.overshoot",
@@ -205,7 +205,52 @@
         },
         {
           "param": "legato.prep",
-          "info": "A small dip the other way before the pitch moves (VocalSet: ~9 cents). The glide waits 40 ms for it."
+          "info": "A small dip the other way before the pitch moves (VocalSet: ~9 cents)."
+        }
+      ]
+    },
+    {
+      "title": "Techniques",
+      "controls": [
+        {
+          "param": "scoop.when",
+          "info": "Start a note from below and slide up into it. Held key: only while you hold C1. Every start: every note that isn't slurred."
+        },
+        {
+          "param": "scoop.depth",
+          "info": "How far below the note a scoop starts. In a set of 40 songs, scoops were mostly 100 to 180 cents deep."
+        },
+        {
+          "param": "scoop.time",
+          "info": "How long a scoop takes (65 to 155 ms in the same songs)."
+        },
+        {
+          "param": "fall.when",
+          "info": "Let the pitch drop away as the note ends. Held key: only while you hold D1."
+        },
+        {
+          "param": "fall.depth",
+          "info": "How far a fall drops."
+        },
+        {
+          "param": "fall.time",
+          "info": "How long a fall takes, and how long the note takes to die away in it."
+        },
+        {
+          "param": "run.when",
+          "info": "A melisma: slur from one note to another and the singer runs through the scale between them. With no scale note between, a turn. Held key: only while you hold E1. Use Legato or Mono voicing."
+        },
+        {
+          "param": "run.key",
+          "info": "The key of the run's scale."
+        },
+        {
+          "param": "run.scale",
+          "info": "The notes a run goes through."
+        },
+        {
+          "param": "run.speed",
+          "info": "Notes a second in a run. Trained singers' fast scales are about 10."
         }
       ]
     },

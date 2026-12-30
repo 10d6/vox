@@ -51,10 +51,27 @@ Details and sources: [`transitions.md`](transitions.md).
 |---|---|---|---|---|
 | `onset.type` | Onset | −1–1 | 0 | Aspirate (−1) … balanced (0) … hard (+1), for notes from silence. |
 | `onset.velocity` | Velocity → hard onset | 0–1 | 0.5 | Adds 1.2 × this × (velocity − 0.6) to the onset. |
-| `legato.time` | Transition time | 30–300 ms | 96 | 10–90 % time of a legato pitch change (VocalSet median). |
+| `legato.time` | Transition time | 30–300 ms | 96 | 10–90 % time of a slow legato pitch change (VocalSet median); shorter in quick playing. |
 | `legato.overshoot` | Overshoot | 0–50 ct | 15 | Peak swing past the new note. |
-| `legato.prep` | Preparation | 0–30 ct | 9 | Dip the other way before the glide (which waits 40 ms for it). |
+| `legato.prep` | Preparation | 0–30 ct | 9 | Dip the other way before the glide (which waits 15 ms for it, after notes over 0.3 s). |
 | `out.gain` | Output | −24–24 dB | 0 | Level after the voice. |
+
+## Techniques
+
+Details and sources: [`techniques.md`](techniques.md). Held keys: C1 scoop, D1 fall, E1 run, F1 straight tone.
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `scoop.when` | Scoop | Held key, Every start | Held key | Every start: each note that isn't slurred. |
+| `scoop.depth` | Scoop depth | 50–700 ct | 200 | How far below the note it starts. |
+| `scoop.time` | Scoop time | 50–500 ms | 160 | |
+| `fall.when` | Fall | Held key, Every end | Held key | |
+| `fall.depth` | Fall depth | 100–1200 ct | 500 | |
+| `fall.time` | Fall time | 100–1000 ms | 350 | Also how long the note takes to die away in it. |
+| `run.when` | Run | Held key, Every slur | Held key | Mono or Legato voicing. |
+| `run.key` | Run key | C … B | C | |
+| `run.scale` | Run scale | Major, Minor, Major pentatonic, Minor pentatonic, Blues, Chromatic | Major pentatonic | |
+| `run.speed` | Run speed | 4–14 /s | 9 | Notes a second. |
 
 ## Lyrics
 

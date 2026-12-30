@@ -49,6 +49,7 @@ jobs:
           python3 -m pip install --break-system-packages --quiet numpy scipy soundfile
           python3 tools/test_singing.py build/${SYNTH}_render
           python3 tools/test_clicks.py build/${SYNTH}_render
+          python3 tools/test_techniques.py build/${SYNTH}_render
       - name: Random playing (every note must stop)
         run: python3 synthkit/tools/stress.py build/${SYNTH}_render 200
       - name: Upload renders
