@@ -68,6 +68,18 @@ ah, eh, ee, oh, oo is nearest the vowel set, for Modelled as well.
 
 The speaker is one woman, speaking; singing consonants may differ.
 
+**W and Y** with a singer's tone don't use the speech. They are quick vowels, so they are her own oo and ee, 7 dB down,
+gliding into the vowel in 0.11 s after 0.03 s. Both vowels are stretched so that their first three resonances travel
+together (`tone::glide`; the resonances were read off the tones). Fading between them alone jumped. The measured Y had a
+patch of the speaker's breath and a 3-6 dB bulge as the vowel opened; m, n and l now have no more breath than the
+vowel, and no start opens louder than it holds.
+
+## A note struck in the last one's fade
+
+Two clicks, both louder with harder strikes: the filters still held the old note's last 8 ms, which came up with the new
+level (11-16 dB in 4 ms; the level is now applied after them), and the first 12 ms kept the old vowel's shape
+before the new consonant (below 35 % of the held level the new shape is now taken at once; a slur still runs on).
+
 ## Limits
 
 - Range: C4-F#5 (women), B2-F4 (men). Outside it the nearest measured pitch is used.
