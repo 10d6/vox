@@ -45,7 +45,7 @@ Result:
 | Pop intimate | −7 | 0 | −5 | −14 | −14 | −19 | −27 |
 | Choir alto (before: −14 / −11 at 4k / 8k) | −9 | 0 | −3 | −12 | −14 | −24 | −33 |
 
-## Variation (`src.variation`)
+## Variation (`voice.variation`; its 1 is 0.4 on the scale below)
 
 Real voices wander slowly in pitch, loudness and quality even on a "straight" note; the
 prototype had three fixed sines (12.7, 7.1, 4.7 Hz, ±6 cents), which repeat mechanically.

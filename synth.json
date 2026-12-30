@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "pluginCode": "Voxs",
   "vendorCode": "Tend",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "features": {
     "voices": 16,
     "voiceModes": [

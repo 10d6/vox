@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Choir soprano",
   "params": {
     "tract.length": 14.5,
@@ -24,6 +24,6 @@
     "legato.overshoot": 8,
     "legato.prep": 5,
     "out.gain": 4,
-    "src.variation": 0.5
+    "voice.variation": 1.12
   }
 }

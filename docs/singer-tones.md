@@ -35,8 +35,7 @@ and noise spectra at 48 mel-spaced frequencies, each fitted as
 | Vowel movement | shifts the first three resonances (more than in proportion: 0.2 is as it was, 1 about twice) |
 | Vowel glide | how fast the tone follows the vowel chart |
 | Onset | below 0, her breath leads the voice by up to 90 ms; above 0 less bloom, and past 0.3 a sharper, brighter attack |
-| Register | nothing where she'd use that register anyway; forced, Rd and a tilt of 3.5 dB an octave over 1 kHz [set by ear] |
-| Twang, resonance tuning, nasal | nothing, the level included (greyed out) |
+| Register, twang, resonance tuning, nasal | nothing, the level included (greyed out) |
 
 `tools/test_settings.py` renders every setting at both ends on two singers: each must do something, or be greyed out
 and do nothing. It exists because the owner couldn't hear the articulation settings, and was right: a breathy onset

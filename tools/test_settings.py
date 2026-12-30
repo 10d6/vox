@@ -14,16 +14,16 @@ import numpy as np, soundfile as sf
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 TMP = tempfile.mkdtemp()
 # setting: (low, high, what must change: colour dB, level dB, or both-in-one "wave" for pitch and timing)
-S = {"voice.dynamics": (-24, 0, 2), "voice.effort": (0, 2, .3), "voice.velDyn": (0, 24, 1), "voice.pitchLevel": (0, 12, 1),
-     "voice.register": (1, 2, 1.5), "voice.support": (0, 1, .5), "voice.bright": (-1, 1, 4), "voice.ring": (0, 1, 1.5), "voice.twang": (0, 1, 0),
+S = {"voice.dynamics": (-24, 0, 2), "voice.variation": (0, 2, .3), "voice.velDyn": (0, 24, 1), "voice.pitchLevel": (0, 12, 1),
+     "voice.register": (1, 2, 0), "voice.support": (0, 1, .5), "voice.bright": (-1, 1, 4), "voice.ring": (0, 1, 1.5), "voice.twang": (0, 1, 0),
      "voice.tuning": (0, 2, 0), "voice.tuneAmt": (0, 1, 0), "tract.nasal": (0, 2, 0), "tract.length": (12.5, 19.5, 4),
      "onset.type": (-1, 1, 5), "onset.velocity": (0, 1, .5), "legato.time": (30, 300, 1), "legato.overshoot": (0, 150, .5), "legato.prep": (0, 100, .5),
      "vowel.back": (0, 1, 3), "vowel.close": (0, 1, 3), "vowel.glide": (5, 300, 1), "vowel.move": (0, 1, 1), "vowel.start": (0, 1, 1),
-     "src.rd": (.3, 2.7, 2), "src.breath": (0, .5, 2), "src.rough": (0, 1, .5), "src.variation": (0, 1, .5),
+     "src.rd": (.3, 2.7, 2), "src.breath": (0, .5, 2), "src.rough": (0, 1, .5),
      "vib.depth": (0, 100, .5), "vib.rate": (4, 8, .5), "vib.onset": (0, 1.5, .5), "vib.irregular": (0, 1, .5)}
 MOVING = {"vowel.glide"}  # needs the vowel to change
 GREY = json.load(open(os.path.join(ROOT, "ui/layout.json")))["enabledWhen"]
-grey = {k for k, v in GREY.items() if v["when"].get("param") == "voice.singer"}
+grey = {k for k, v in GREY.items() if any(c.get("param") == "voice.singer" for c in v["when"].get("all", [v["when"]]))}
 
 
 def mel(x, sr, n=1024, bands=36):
@@ -36,7 +36,7 @@ def mel(x, sr, n=1024, bands=36):
 
 def phrase(preset, down, **par):
     p = json.load(open(os.path.join(ROOT, f"presets/{preset}.json")))
-    p["params"].update({"voiceMode": 2, "voice.effort": 0, "src.variation": 0, "vowel.start": 0, **{k: v for k, v in par.items() if k != "wobble"}})
+    p["params"].update({"voiceMode": 2, "voice.variation": 0, "vowel.start": 0, **{k: v for k, v in par.items() if k != "wobble"}})
     if par.get("wobble"):
         p["params"].update({"lfo1.shape": 3, "lfo1.rate": 2}); p["mod"] = [{"src": "lfo1", "dst": "vowel.back", "amt": 0.5}]
     N = [(.1, .9, 64, 45), (1.4, 2.2, 67, 120), (2.3, 3., 64, 60), (2.95, 3.7, 67, 90), (3.65, 4.3, 60, 90)]  # apart, just apart, slurred
@@ -73,4 +73,13 @@ for preset, down in (("singer-female-1", 0), ("singer-male-2", 12)):
     over = 20 * np.log10(x[int(.1 * sr):int(.16 * sr)].max() / x[int(.45 * sr):int(.8 * sr)].max())
     bad += over > 6
     print(("PASS " if over <= 6 else "FAIL ") + f"{preset:16} hard start peaks {over:.1f} dB over the note (limit 6)")
+# A sound saved before patch version 2: its two variation settings become one, and its Glide goes
+def raw(version, **par):
+    p = {"synthkit": 1, "synth": "vox", "patchVersion": version, "name": "t", "params": {"voice.singer": 1, "voiceMode": 2, **par}}
+    json.dump({"patch": p, "events": [{"t": .1, "on": 60, "vel": 90}, {"t": 1, "on": 67, "vel": 90}, {"t": 1.1, "off": 60}, {"t": 2, "off": 67}], "length": 2.5}, open(TMP + "/m.json", "w"))
+    r = subprocess.run([sys.argv[1], TMP + "/m.json", "--out", TMP + "/m.wav"], capture_output=True, text=True); assert r.returncode == 0, r.stderr + r.stdout
+    return sf.read(TMP + "/m.wav")[0]
+same = np.array_equal(raw(1, **{"voice.effort": 0.5, "src.variation": 0.6, "glide": 0.4}), raw(2, **{"voice.variation": 1.0}))
+bad += not same
+print(("PASS " if same else "FAIL ") + "an old saved sound loads with its settings merged")
 sys.exit(1 if bad else 0)

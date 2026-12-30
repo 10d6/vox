@@ -65,7 +65,6 @@ constexpr float kFallFade = 1.25f;          // a fall's fade to -60 dB, in fall.
 constexpr float kScoopJoin = 0.08f;         // s
 constexpr float kPhraseRest = 0.3f;         // s of rest that makes the next note a phrase's start
 constexpr float kScoopDepthSpread = 0.65f, kScoopTimeSpread = 0.94f;  // octaves (sd): vocadito's quartiles
-constexpr float kUsualVelocity = 0.7f;      // where Velocity → scoop changes nothing
 constexpr int kKeyScoop = 24, kKeyFall = 26, kKeyRun = 28, kKeyStraight = 29;  // C1 D1 E1 F1 (synth.json)
 constexpr int kMaxRun = 24;                                    // notes in a run
 constexpr float kRunLast = 1.3f, kRunUneven = 0.07f;           // the last takes longer; none is quite even
@@ -117,7 +116,6 @@ constexpr float kRestartFresh = 0.35f;     // of the held level
 constexpr float kHardFrom = 0.3f, kHardRise = 0.008f, kHardAccentDb = 3.f, kHardEdgeDb = 4.f, kHardAccentTime = 0.07f;
 constexpr float kLeadBreathDb = 17.f, kLeadBreathTime = 0.12f;  // the breath's own level in it, over the held note's
 // Settings the singers' tones have built in: what they'd do to the level is left out as well
-constexpr float kToneHeadRd = 0.5f, kToneHeadDb = 3.5f;  // Register forced: Rd, and dB an octave over 1 kHz
 constexpr float kToneRise = 0.04f;         // s: the tone never comes up faster than this
 constexpr float kToneMove = 2.8f;          // semitones of a resonance per unit of tract widening
 constexpr float kEntryFade = 0.01f, kRestrikeFall = 0.03f;  // s: no clicks when a note follows a release [T]
@@ -207,7 +205,7 @@ struct VoxVoice : Voice {
   float straightNow = 0.f;            // 1: no vibrato (the Straight tone key)
   float sagTime = kSagTime;
   float slidePace = 10.f;             // s since the note before
-  float scoopCt = 0.f, scoopAge = 0.f; bool scoopSlur = false;  // a scoop under way: its depth (-1: to be set), age
+  float scoopCt = 0.f, scoopAge = 0.f; bool scoopSlur = false, scooped = false;  // a scoop under way: its depth (-1: to be set), age
   float scoopSec = 0.16f, scoopWait = 0.15f, scoopBend = 1.f;   // ... its length, the share of it spent low, its curve
   float fallCt = 0.f, fallAge = 0.f, fallNow = 0.f;             // a fall after key-up
   // A run: where the voice is heading, cents from the note played, one after the other
@@ -248,8 +246,6 @@ struct VoxVoice : Voice {
   float toneVoicing = 1.f;            // the onset's rise, on the tone
   float toneHiss = 0.f, toneLead = 0.f; // the breath's level, and how much of a breathy start is left (0..1)
   float toneEdge = 0.f;               // a hard start's accent, what is left of it
-  float toneHead = 0.f;               // register forced away from the natural one: -1 chest ... 1 head
-  bool autoHead = false;
   float hissOut[kControlBlock] = {}, hissRise[kControlBlock] = {};
   float toneAge = 1e3f, toneFrom = 0.f;  // s since the note's start; the level it started from
   float voicedGain = 0.f, noiseGain = 0.f, noteHz = 220.f;
@@ -278,7 +274,7 @@ struct Vox : Synth {
   Param who, dynamics, velDyn, pitchLevel, reg, support, bright, ring, twang, tuning, tuneAmt;
   Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
-  Param length, back, close, glide, move, startWith, effort, scoopWhen, scoopFrom, scoopDepth, scoopTime, scoopShape, scoopAbove, scoopVel, scoopVary, fallWhen, fallDepth, fallTime, runWhen, runKey, runScaleP, runSpeed, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
+  Param length, back, close, glide, move, startWith, scoopWhen, scoopFrom, scoopDepth, scoopTime, scoopShape, scoopAbove, scoopVary, fallWhen, fallDepth, fallTime, runWhen, runKey, runScaleP, runSpeed, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
   // Lyrics
   Param lyricOn, lyricAdvance, lyricConsonants, lyricDiction, lyricRestart, envRelease;
   Custom<vox::Lyric> lyric;
@@ -443,10 +439,22 @@ struct Vox : Synth {
     if (posDirty) { ctx.post(msgPos, {float(next), float(lastIdx)}); posDirty = false; }
   }
 
+  // Version 2: Effort variation and Variation became one, and the kit's Glide, a second slide on top of
+  // Transition time, is off.
+  void migratePatch(int fromVersion, PatchData& p) override {
+    if (fromVersion >= 2) return;
+    const float effort = p.hasParam("voice.effort") ? float(p.param("voice.effort")) : 1.f;
+    const float wander = p.hasParam("src.variation") ? float(p.param("src.variation")) : 0.5f;
+    p.removeParam("voice.effort");
+    p.removeParam("src.variation");
+    p.setParam("voice.variation", std::clamp(0.5f * (effort + wander / 0.4f), 0.f, 2.f));
+    p.setParam("glide", 0.f);
+  }
+
   void defineParams(ParamBuilder& b) override {
     who = b.add("voice.singer").name("Singer").choices({"Modelled", "Female 1", "Female 2", "Male 1", "Male 2", "Male 3"}).def(0).group("Voice");
     dynamics = b.add("voice.dynamics").name("Dynamics").range(-24, 0).def(-8).unit("dB").modulatable().cc(1).group("Voice");
-    effort = b.add("voice.effort").name("Effort variation").range(0, 2).def(1).group("Voice");
+    variation = b.add("voice.variation").name("Variation").range(0, 2).def(1).modulatable().group("Voice");
     velDyn = b.add("voice.velDyn").name("Velocity → dynamics").range(0, 24).def(10).unit("dB").group("Voice");
     pitchLevel = b.add("voice.pitchLevel").name("Level per octave").range(0, 12).def(6).unit("dB").group("Voice");
     reg = b.add("voice.register").name("Register").choices({"Auto", "Chest", "Head"}).def(0).group("Voice");
@@ -457,14 +465,13 @@ struct Vox : Synth {
     tuning = b.add("voice.tuning").name("Resonance tuning").choices({"Off", "Classical", "Belt"}).def(1).group("Resonance");
     tuneAmt = b.add("voice.tuneAmt").name("Tuning strength").range(0, 1).def(0.8).modulatable().group("Resonance");
     onsetType = b.add("onset.type").name("Onset").range(-1, 1).def(0).group("Articulation");
-    onsetVel = b.add("onset.velocity").name("Velocity → hard onset").range(0, 1).def(0.5).group("Articulation");
+    onsetVel = b.add("onset.velocity").name("Velocity → onset").range(0, 1).def(0.5).group("Articulation");
     scoopWhen = b.add("scoop.when").name("Scoop").choices({"Held key", "Every start", "Phrase starts", "Hard notes"}).def(0).group("Techniques");
     scoopFrom = b.add("scoop.from").name("Scoop from").choices({"Set depth", "Scale note"}).def(0).group("Techniques");
     scoopDepth = b.add("scoop.depth").name("Scoop depth").range(50, 700).def(200).unit("ct").modulatable().group("Techniques");
     scoopTime = b.add("scoop.time").name("Scoop time").range(50, 500).def(160).unit("ms").modulatable().group("Techniques");
     scoopShape = b.add("scoop.shape").name("Scoop shape").range(-1, 1).def(0).modulatable().group("Techniques");
     scoopAbove = b.add("scoop.above").name("Hard from").range(1, 127).def(100).group("Techniques");
-    scoopVel = b.add("scoop.velocity").name("Velocity → scoop").range(-1, 1).def(0).group("Techniques");
     scoopVary = b.add("scoop.vary").name("Scoop variation").range(0, 1).def(0.3).group("Techniques");
     fallWhen = b.add("fall.when").name("Fall").choices({"Held key", "Every end"}).def(0).group("Techniques");
     fallDepth = b.add("fall.depth").name("Fall depth").range(100, 1200).def(500).unit("ct").group("Techniques");
@@ -491,14 +498,13 @@ struct Vox : Synth {
     glide = b.add("vowel.glide").name("Vowel glide").range(5, 300).log().def(40).unit("ms").group("Vowel");
     startWith = b.add("vowel.start").name("Starts with").choices({"Vowel", "M", "N", "L", "W", "Y", "D", "B"}).def(0).group("Vowel");
     move = b.add("vowel.move").name("Vowel movement").range(0, 1).def(0.2).modulatable().group("Vowel");
-    rd = b.add("src.rd").name("Pressed–breathy").range(0.3, 2.7).def(0.8).modulatable().cc(74).group("Source");
-    breath = b.add("src.breath").name("Breath noise").range(0, 0.5).def(0.05).modulatable().group("Source");
-    variation = b.add("src.variation").name("Variation").range(0, 1).def(0.5).modulatable().group("Source");
+    rd = b.add("src.rd").name("Pressed–relaxed").range(0.3, 2.7).def(0.8).modulatable().cc(74).group("Source");
+    breath = b.add("src.breath").name("Breath").range(0, 0.5).def(0.05).modulatable().group("Source");
     rough = b.add("src.rough").name("Roughness").range(0, 1).def(0.2).modulatable().group("Source");
     vibDepth = b.add("vib.depth").name("Vibrato depth").range(0, 150).def(40).unit("ct").modulatable().group("Vibrato");
     vibRate = b.add("vib.rate").name("Vibrato rate").range(3.5, 8).def(5.3).unit("Hz").modulatable().group("Vibrato");
-    vibOnset = b.add("vib.onset").name("Vibrato onset").range(0, 1.5).def(0.2).unit("s").group("Vibrato");
-    vibIrregular = b.add("vib.irregular").name("Irregularity").range(0, 1).def(0.3).modulatable().group("Vibrato");
+    vibOnset = b.add("vib.onset").name("Vibrato delay").range(0, 1.5).def(0.2).unit("s").group("Vibrato");
+    vibIrregular = b.add("vib.irregular").name("Vibrato irregularity").range(0, 1).def(0.3).modulatable().group("Vibrato");
     nasal = b.add("tract.nasal").name("Nasal").range(0, 2).def(0).unit("cm²").modulatable().group("Tract");
 
     b.kitDefault("env1.attack", 0.003);  // the onset (onset.type) shapes the attack instead
@@ -533,6 +539,8 @@ constexpr float kMoveCourseTime = 0.7f;   // s: how soon the course reaches its 
 constexpr float kMoveWanderTime = 0.35f;  // s
 constexpr float kMoveHop = 0.01f;         // s between updates of the shape
 
+// Variation at 1: the effort's wander below as measured, with this much of the source's own (mostly pitch).
+constexpr float kPitchVariation = 0.4f;
 // A singer's effort is never quite steady, and level, brightness and breath follow it together
 // (docs/effort.md). Sizes from real held notes.
 constexpr float kEffortSlowTime = 0.22f, kEffortQuickTime = 0.035f;  // s, each of two poles
@@ -806,7 +814,7 @@ void VoxVoice::holdFrame(bool snapGain) {
   else vox::tone::spectrum(singerTone, sung, held);
   for (int b = 0; b < kBands; ++b) {
     const float hz = hzOf(b), oct = std::clamp(std::log2(std::max(hz, 1.f) / 1000.f), 0.f, 3.f), x = std::log2(std::max(hz, 1.f) / 3000.f) / 0.35f;
-    const float eq = toneBright * kToneBrightDb * oct + toneRing * kToneRingDb * std::exp(-x * x) - (toneDull - kHardEdgeDb * toneEdge) * std::min(oct, 1.f) - kToneHeadDb * toneHead * oct;
+    const float eq = toneBright * kToneBrightDb * oct + toneRing * kToneRingDb * std::exp(-x * x) - (toneDull - kHardEdgeDb * toneEdge) * std::min(oct, 1.f);
     held.v[b] += eq;
     held.n[b] += eq + toneBreath + kLeadBreathDb * toneLead;
   }
@@ -1043,6 +1051,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     if (std::fabs(step) > 1.f) {
       offset -= step;
       changeDir = step > 0.f ? 1.f : -1.f;
+      scooped = false;
       changeAge = 0.f;
       sagTime = std::min(kSagTime, 1.2f * slidePace);
       bumpCents = std::max(0.f, ctx.get(synth.legOvershoot) - kLinearOvershoot * std::fabs(step));
@@ -1060,8 +1069,9 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       while (m > to - 12 && !synth.inScale(m)) --m;
       scoopCt = 100.f * float(to - m);
     } else {
-      scoopCt = std::min(1200.f, ctx.get(synth.scoopDepth) * deep * std::exp2(2.f * ctx.get(synth.scoopVel) * (velocity - kUsualVelocity)));
+      scoopCt = std::min(1200.f, ctx.get(synth.scoopDepth) * deep);
     }
+    scooped = scoopSlur;
     scoopSec = std::clamp(0.001f * ctx.get(synth.scoopTime) * slow, 0.03f, 1.f);
     const float shape = ctx.get(synth.scoopShape);  // up at once and easing in, or waiting low
     scoopWait = 0.15f + (shape < 0.f ? 0.15f : 0.35f) * shape;
@@ -1092,7 +1102,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   }
   const float slide = std::clamp(kSlideShare * slidePace, kSlideLeast, kSlideMost) * (0.001f * ctx.get(synth.legTime) / kSlideMost);
   const float w = kRiseTimeOmega / slide;
-  const float prep = ctx.get(synth.legPrep);
+  const float prep = scooped ? 0.f : ctx.get(synth.legPrep);  // (a scoop is its own way in)
   const float wait = prep > 0.5f && slidePace > 0.3f ? kPrepTime * std::max(1.f, 0.5f + prep / 18.f) : 0.f;  // (a deeper dip takes longer: 15 ms at the usual 9 cents)
   changeAge += dt;
   if (changeAge > wait) {  // the glide itself (after the preparation)
@@ -1177,7 +1187,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   }
   // Shaping: ring, twang, brightness, and the bend that puts R1 where the tuning rule wants it
   // for this pitch (the note's pitch: vibrato doesn't move the tract).
-  const float effortAmt = ctx.get(synth.effort);
+  const float effortAmt = ctx.get(synth.variation);
   const float effortDb = effortAmt > 0.f ? effortAmt * stepEffort(dt) : 0.f;
   const float dyn = std::min(0.f, ctx.get(synth.dynamics) - ctx.get(synth.velDyn) * (1.f - velocity) + effortDb + slurDb);
   vox::Shaping sh;
@@ -1248,15 +1258,16 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     for (int k = 0; k < vox::fric::kBands; ++k) follow(fricEq[k], eqWant[k], 8.f);
 
   // Register: chest (M1) or head (M2), chosen per note in Auto, with hysteresis across legato.
-  const int regMode = ctx.choice(synth.reg);
-  const float st = 12.f * std::log2(f0 / vox::alongLength(vox::kRegisterBreak, length));
-  if (chooseRegister) autoHead = st > 0.f;
-  else if (autoHead && st < -kRegisterHysteresis) autoHead = false;
-  else if (!autoHead && st > kRegisterHysteresis) autoHead = true;
-  head = regMode == 0 ? autoHead : regMode == 2;
-  // A singer's tone goes with her own register at each pitch; the setting moves it from there.
-  const float forced = float(head) - float(autoHead);
-  toneHead = chooseRegister ? forced : toneHead + (1.f - std::exp(-float(out.frames) / (0.04f * sr))) * (forced - toneHead);
+  // (A singer's tone has her own register at each pitch. Forcing it only did what Brightness does.)
+  const int regMode = own ? ctx.choice(synth.reg) : 0;
+  if (regMode == 0) {
+    const float st = 12.f * std::log2(f0 / vox::alongLength(vox::kRegisterBreak, length));
+    if (chooseRegister) head = st > 0.f;
+    else if (head && st < -kRegisterHysteresis) head = false;
+    else if (!head && st > kRegisterHysteresis) head = true;
+  } else {
+    head = regMode == 2;
+  }
   if (chooseRegister) headMix = head ? 1.f : 0.f;  // a new note starts in its register
   chooseRegister = false;
   headMix += (1.f - std::exp(-float(out.frames) / (0.04f * sr))) * ((head ? 1.f : 0.f) - headMix);  // 40 ms
@@ -1272,7 +1283,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
                         kTwangRd * sh.twang - kBrightRd * sh.bright + onsetRd + fricRdNow - kEffortRd * effortDb, 0.3f, 2.7f);
   // A singer's tone already gets brighter with loudness and pitch, so the source stays as it was when
   // the tone was made; the pressed-breathy control still moves it.
-  if (!own) p.rd = std::clamp(kToneRd + ctx.get(synth.rd) - kToneRdNeutral + kToneHeadRd * toneHead + onsetRd + fricRdNow, 0.3f, 2.7f);
+  if (!own) p.rd = std::clamp(kToneRd + ctx.get(synth.rd) - kToneRdNeutral + onsetRd + fricRdNow, 0.3f, 2.7f);
   p.breath = ctx.get(synth.breath) * (1.f + kBreathPerDb * below) * (1.f + kHeadBreath * headMix) + noiseNow;
   p.voicing = voicing * voicingNow;
   const float driftCents = (0.3f + 2.f * (1.f - sup)) * (dyn - kDriftCentreDb);
@@ -1285,7 +1296,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   p.vibRate = ctx.get(synth.vibRate);
   p.vibOnset = ctx.get(synth.vibOnset);
   p.vibIrregular = ctx.get(synth.vibIrregular);
-  p.variation = ctx.get(synth.variation);
+  p.variation = std::min(1.f, kPitchVariation * ctx.get(synth.variation));
   p.velum = ctx.get(synth.nasal) + velumNow;
   p.fric = fricNow * std::exp2(-phGainDb * (1.f / 6.0206f));  // the gain below puts phGainDb back
   p.fricCm = fricCm;

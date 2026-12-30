@@ -1,7 +1,7 @@
 # Effort variation
 
 A singer's effort is never quite steady, and loudness, brightness and breath follow it together. Vox's
-own wanders (`src.variation`) are small and independent of each other.
+own wanders (the old `src.variation`, now part of the same control) are small and independent of each other.
 
 Medians over held notes of 0.7 s or more. Harmonics tracked one by one up to 4.5 kHz:
 
@@ -15,7 +15,7 @@ Medians over held notes of 0.7 s or more. Harmonics tracked one by one up to 4.5
 (Off and 1 are with `vowel.move` at 0 and 0.2, its default.) Real singers: vocadito (Bittner et al. 2021,
 CC BY 4.0).
 
-`voice.effort` moves the dynamics by two random wanders (1 dB rms at about 0.4 s, 0.5 dB at about 0.07 s), so
+`voice.variation` (it was `voice.effort`) moves the dynamics by two random wanders (1 dB rms at about 0.4 s, 0.5 dB at about 0.07 s), so
 level, Rd and breath follow with their usual couplings, plus 0.05 Rd per dB. It runs on its own 5 ms clock, so
 it is the same at every buffer size. 0 is bit-identical to before.
 

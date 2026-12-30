@@ -25,10 +25,10 @@ Details and sources: [`dynamics.md`](dynamics.md).
 |---|---|---|---|---|
 | `voice.singer` | Singer | Modelled, Female 1-2, Male 1-3 | Modelled | Whose vowels: the simulated tract's, or a real singer's learned tone ([singer-tones.md](singer-tones.md)). |
 | `voice.dynamics` | Dynamics | −24–0 dB | −8 | dB below full voice. Sets the level, and with it Rd, breath noise, vibrato extent and a little pitch drift. CC 1 (mod wheel). Modulatable. |
-| `voice.effort` | Effort variation | 0–2 | 1 | Loudness, brightness and breath wander together ([effort.md](effort.md)). |
+| `voice.variation` | Variation | 0–2 | 1 | Loudness, brightness, breath and pitch wander by themselves; 1 as in real held notes ([effort.md](effort.md), [voice-quality.md](voice-quality.md)). Modulatable. |
 | `voice.velDyn` | Velocity → dynamics | 0–24 dB | 10 | How much the softest key strike takes off the dynamics. |
 | `voice.pitchLevel` | Level per octave | 0–12 dB | 6 | Louder up the singer's range (±1.5 octaves from its middle, by tract length). |
-| `voice.register` | Register | Auto, Chest, Head | Auto | Auto: by pitch for the tract length, per note, with hysteresis in legato. |
+| `voice.register` | Register | Auto, Chest, Head | Auto | Modelled only. Auto: by pitch for the tract length, per note, with hysteresis in legato. |
 | `voice.support` | Support | 0–1 | 0.8 | Pitch steadiness against dynamics: 0.7 ct/dB of drift at 0.8, 2.3 at 0. Modulatable. |
 
 ## Intent layer (M2b): resonance
@@ -68,7 +68,6 @@ Details and sources: [`techniques.md`](techniques.md). Held keys: C1 scoop, D1 f
 | `scoop.depth` | Scoop depth | 50–700 ct | 200 | How far below the note it starts. Modulatable. |
 | `scoop.time` | Scoop time | 50–500 ms | 160 | Modulatable. |
 | `scoop.shape` | Scoop shape | −1–1 | 0 | Leaves the low note early (−1) or late (+1). Modulatable. |
-| `scoop.velocity` | Velocity → scoop | −1–1 | 0 | Harder notes scoop deeper (or less deep). |
 | `scoop.vary` | Scoop variation | 0–1 | 0.3 | 1: as varied as 40 recorded songs. |
 | `fall.when` | Fall | Held key, Every end | Held key | |
 | `fall.depth` | Fall depth | 100–1200 ct | 500 | |
@@ -101,13 +100,12 @@ How the lyric is typed and sung: [`lyrics.md`](lyrics.md).
 | `vowel.glide` | Vowel glide | 5–300 ms | 40 | Time constant of the tract's move to a new shape. |
 | `vowel.start` | Starts with | Vowel, M, N, L, W, Y, D, B | Vowel | Lyrics off: the consonant before the vowel; a slurred note keeps the vowel. |
 | `vowel.move` | Vowel movement | 0–1 | 0.2 | Slow drift of the first three resonances while a vowel is held ([vowel-movement.md](vowel-movement.md)). |
-| `src.rd` | Pressed–breathy | 0.3–2.7 | 0.8 | Fant's Rd at full voice; softer dynamics (+0.05 per dB) and head voice (+0.3) add to it. CC 74. Modulatable. |
-| `src.breath` | Breath noise | 0–0.5 | 0.05 | Aspiration at full voice: breath-band noise (0.3–3.5 kHz) following the glottal opening, shaped by the tract; rises 3 % per dB softer. Modulatable. |
-| `src.variation` | Variation | 0–1 | 0.5 | Slow random wander of pitch (0.5: ~10 ct at 2–12 Hz, like VocalSet's straight tones), loudness and Rd ([`voice-quality.md`](voice-quality.md)). Modulatable. |
+| `src.rd` | Pressed–relaxed | 0.3–2.7 | 0.8 | Fant's Rd at full voice; softer dynamics (+0.05 per dB) and head voice (+0.3) add to it. CC 74. Modulatable. |
+| `src.breath` | Breath | 0–0.5 | 0.05 | Aspiration at full voice: breath-band noise (0.3–3.5 kHz) following the glottal opening, shaped by the tract; rises 3 % per dB softer. Modulatable. |
 | `src.rough` | Roughness | 0–1 | 0.2 | Jitter 0.2–2.2 % and shimmer 1–9 % per period (squared curve). Modulatable. |
 | `vib.depth` | Vibrato depth | 0–150 ct | 40 | Peak deviation at full voice (narrower when softer). Init routes aftertouch to it. Modulatable. |
 | `vib.rate` | Vibrato rate | 3.5–8 Hz | 5.3 | Modulatable. |
-| `vib.onset` | Vibrato onset | 0–1.5 s | 0.2 | Time to full depth at each new (non-legato) note. |
+| `vib.onset` | Vibrato delay | 0–1.5 s | 0.2 | Time to full depth at each new (non-legato) note. |
 | `vib.irregular` | Irregularity | 0–1 | 0.3 | Random wander of rate (±8 %) and depth (±25 %). Modulatable. |
 
 Kit defaults changed: `env1.attack` 0.003 s (the onset shapes the start), `env1.decay` 0.3 s,
@@ -141,3 +139,21 @@ edge of the map.
 
 These are the map's points, which the Vowel panel uses. Lyrics put four phonemes elsewhere, for the ear's sake
 ([`lyrics.md`](lyrics.md)): AA (0.76, 0.12), AE (0.32, 0.04), EY's start (0.14, 0.32), and the schwa AH0 at /ʌ/.
+
+## One control for each job
+
+Settings were compared by what they change (rendered at both ends on Modelled, Female 1 and Male 2).
+
+| Competed | Now |
+|---|---|
+| Effort variation and Variation: both made level and brightness wander | One `voice.variation`. At 1: the effort wander as measured, and 0.4 of the old Variation |
+| Register on a singer's tone and Brightness: the same change of tone (similarity 0.89 and 0.84) | Register is for Modelled |
+| The kit's Glide and Transition time: two slides, one on the other | Glide is off the page, and set to 0 in older patches |
+| Velocity → scoop, Hard notes and the mod matrix | The first is gone: route Velocity to Scoop depth |
+| The envelope's attack and velocity, Onset and Velocity → dynamics | The envelope's are under Advanced |
+| Preparation in a scooped slur: two dips | The scoop replaces it |
+| Output and Volume | Output (a preset's own level) is under Advanced |
+
+Patches from version 1 are converted as they load (`migratePatch`). Tone settings that stay separate: Brightness,
+Ring, Pressed–relaxed and Breath each change the sound in their own way on the singers. On Modelled, Brightness
+includes some Ring by design (similarity 0.90).

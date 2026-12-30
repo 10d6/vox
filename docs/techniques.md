@@ -39,9 +39,9 @@ be set to every note in the Scoop and Falls and runs panels, except the straight
   - *Which notes* (`scoop.when`): the held key, every start, phrase starts (after 0.3 s with no key down [T]; a chord
     counts as one start), or hard notes (from velocity `scoop.above`, slurred or not). C1 works in all of them.
   - *From where* (`scoop.from`): a set depth, or the next note down in `run.key` and `run.scale`.
-  - *How* : `scoop.shape` leaves the low note early or late; `scoop.velocity` ties depth to how hard a note is played
-    (up to about ×1.5 at full velocity); `scoop.vary` at 1 spreads depth and time as widely as vocadito's quartiles do [V].
-  - A gap under 80 ms counts as a slur: the scoop dips under the note before, or a leap up would hide it [T].
+  - *How* : `scoop.shape` leaves the low note early or late; Velocity can be sent to `scoop.depth`
+    in the mod matrix; `scoop.vary` at 1 spreads depth and time as widely as vocadito's quartiles do [V].
+  - A gap under 80 ms counts as a slur: the scoop dips under the note before, or a leap up would hide it [T]. A scooped slur has no Preparation dip.
 - **Fall:** 500 cents over 350 ms, faded 60 dB in 1.25 times that (1.8 lingered) [T]. Vocadito has one clear fall in 224 note ends, so nothing to measure.
 - **Run:** needs Mono or Legato voicing. `run.key` and `run.scale` give the notes (24 at most), `run.speed` the pace;
   the steps vary by 7 % in length and the last is held 1.3 times as long [T]. A new key takes over from wherever the

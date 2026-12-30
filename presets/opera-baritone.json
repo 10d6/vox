@@ -1,7 +1,7 @@
 {
   "synthkit": 1,
   "synth": "vox",
-  "patchVersion": 1,
+  "patchVersion": 2,
   "name": "Opera baritone",
   "params": {
     "tract.length": 17.5,
@@ -22,6 +22,6 @@
     "legato.time": 110,
     "legato.overshoot": 15,
     "legato.prep": 9,
-    "src.variation": 0.3
+    "voice.variation": 0.88
   }
 }

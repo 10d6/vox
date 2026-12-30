@@ -74,7 +74,7 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
 ### Voice quality (after M2) — PR #7
 - From the owner's listening notes: breath noise was a hiss above 4 kHz (now breath-band and
   pulsing with the voice), and the pitch flutter was three fixed sines (now slow random wander
-  of pitch, loudness and Rd, on `src.variation`). Details: [`docs/voice-quality.md`](docs/voice-quality.md).
+  of pitch, loudness and Rd, on `voice.variation`). Details: [`docs/voice-quality.md`](docs/voice-quality.md).
 - The attack waits for M3's consonants. Still open from the model review: source–tract
   interaction ("level 2"), to try as a separate experiment alongside M3 with before/after
   renders; an A/B page against VocalSet clips when serious tweaking needs the owner's ear.
@@ -88,7 +88,7 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   lyrics stay as they are, no more work on them for now.
 - `vowel.start`: M, N, L, W, Y, D or B before the vowel, with lyrics off. The vowel controls are greyed out
   while lyrics are on, where they do nothing.
-- `voice.effort` ([`docs/effort.md`](docs/effort.md)) and `vowel.move` ([`docs/vowel-movement.md`](docs/vowel-movement.md)),
+- `voice.variation` ([`docs/effort.md`](docs/effort.md)) and `vowel.move` ([`docs/vowel-movement.md`](docs/vowel-movement.md)),
   sized on real singers (vocadito).
 - Tried and dropped: copying singers' pitch and loudness curves (worse to the owner), slow vowel settling (inaudible).
 
