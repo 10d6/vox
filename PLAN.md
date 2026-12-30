@@ -87,6 +87,10 @@ Three PRs: **M2a** dynamics, source and vibrato (PR #3, [`docs/dynamics.md`](doc
   sized on real singers (vocadito).
 - Tried and dropped: copying singers' pitch and loudness curves (worse to the owner), slow vowel settling (inaudible).
 
+### Singer tones — for the owner to judge
+- `voice.singer`: held vowels with a tone learned from real singers (VocalSet), which the owner preferred to the
+  modelled tract. [`docs/singer-tones.md`](docs/singer-tones.md).
+
 ### M3: Words (chosen next after M2)
 Split in three PRs; details in [`docs/lyrics.md`](docs/lyrics.md).
 - **M3a — lyrics and the voiced phonemes** (PR #8): the Lyrics panel (CMUdict, 2-clause BSD,

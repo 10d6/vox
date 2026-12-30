@@ -11,7 +11,8 @@ ledger.
   (https://creativecommons.org/licenses/by/4.0/). Vox's couplings of pulse shape, vibrato extent
   and pitch to dynamics, its vibrato onset, rate and irregularity defaults, and its level-per-octave
   reference are derived from measurements of VocalSet made in 10d6/instrument-research
-  (`data/voice_measurements/vocalset_*`, CC BY 4.0). No VocalSet audio is included.
+  (`data/voice_measurements/vocalset_*`, CC BY 4.0). The tones of the singers
+  in `src/dsp/singer_tones_data.h` are fitted to recordings of its singers female1, female6 and male1. No VocalSet audio is included.
 
 - **LibriSpeech**: V. Panayotov, G. Chen, D. Povey, S. Khudanpur, "LibriSpeech: an ASR corpus
   based on public domain audio books," ICASSP 2015 (OpenSLR 12), licensed CC BY 4.0. The levels of
