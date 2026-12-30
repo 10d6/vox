@@ -91,6 +91,9 @@ constexpr float kToneRd = 1.1f, kToneRdNeutral = 0.8f;    // the source the tone
 constexpr float kToneBrightDb = 4.f, kToneRingDb = 12.f;  // per octave over 1 kHz; at 3 kHz
 constexpr float kToneRingAt = 0.2f;        // the ring control's neutral place
 constexpr float kToneGainRate = 0.1f;      // per 5 ms
+// How a singer's note starts: soft and dull, then it blooms (medians of 92 VocalSet starts: 8 dB down at
+// 20 ms, 4 at 150 ms; highs 6 dB further down for the first 100 ms). A harder onset blooms less.
+constexpr float kBloomDb = 8.f, kBloomTime = 0.12f, kBloomDullDb = 6.f, kToneAttack = 0.045f;
 constexpr float kToneMove = 2.8f;          // semitones of a resonance per unit of tract widening
 constexpr float kEntryFade = 0.01f, kRestrikeFall = 0.03f;  // s: no clicks when a note follows a release [T]
 constexpr float kFadeDb = 60.f;            // the release fades this far over env1.release
@@ -188,7 +191,7 @@ struct VoxVoice : Voice {
   // A real singer's vowels (voice.singer): the held spectrum is hers instead of the tract's.
   int singerTone = -1;                // -1: the tract
   vox::tone::Sung sung;
-  float toneRing = 0.f, toneBright = 0.f, toneBreath = 0.f, toneGain = 0.f;
+  float toneRing = 0.f, toneBright = 0.f, toneBreath = 0.f, toneGain = 0.f, toneDull = 0.f;
   bool toneFresh = true;
   vox::edge::Frame held;              // what a held vowel should sound like now
   void holdFrame(bool snapGain);
@@ -200,6 +203,7 @@ struct VoxVoice : Voice {
   int hopLeft = 0;
   float hopSec = vox::edge::kFrameSec;
   float toneVoicing = 1.f;            // the onset's rise, on the tone
+  float toneAge = 1e3f, toneFrom = 0.f;  // s since the note's start; the level it started from
   float voicedGain = 0.f, noiseGain = 0.f, noteHz = 220.f;
   int unitFrame = 0;          // the last frame played of the current unit
   float tractShare = 1.f;
@@ -330,7 +334,7 @@ struct Vox : Synth {
   }
 
   void defineParams(ParamBuilder& b) override {
-    who = b.add("voice.singer").name("Singer").choices({"Modelled", "Female 1", "Female 2", "Male 1"}).def(0).group("Voice");
+    who = b.add("voice.singer").name("Singer").choices({"Modelled", "Female 1", "Female 2", "Male 1", "Male 2", "Male 3"}).def(0).group("Voice");
     dynamics = b.add("voice.dynamics").name("Dynamics").range(-24, 0).def(-8).unit("dB").modulatable().cc(1).group("Voice");
     effort = b.add("voice.effort").name("Effort variation").range(0, 2).def(1).group("Voice");
     velDyn = b.add("voice.velDyn").name("Velocity → dynamics").range(0, 24).def(10).unit("dB").group("Voice");
@@ -512,8 +516,13 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     addNucleus();
     tractShare = segs[0].role == kEdge ? 0.f : 1.f;
     toneFresh = true;
+    toneVoicing = toneFrom = toneAge = 0.f;
   } else {
     ampFloor = amp;
+    if (wasReleased) {  // starting again out of the last note's fade: a start of its own, from that level
+      toneFrom = toneVoicing = toneVoicing * std::min(amp, 1.f);
+      toneAge = 0.f;
+    }
     pendingChange = true;  // sounding already (legato, a retrigger or a steal): a pitch transition
     singer.legatoChange();
     startMovement();
@@ -620,7 +629,7 @@ void VoxVoice::holdFrame(bool snapGain) {
   vox::tone::spectrum(singerTone, sung, held);
   for (int b = 0; b < kBands; ++b) {
     const float hz = hzOf(b), oct = std::clamp(std::log2(std::max(hz, 1.f) / 1000.f), 0.f, 3.f), x = std::log2(std::max(hz, 1.f) / 3000.f) / 0.35f;
-    const float eq = toneBright * kToneBrightDb * oct + toneRing * kToneRingDb * std::exp(-x * x);
+    const float eq = toneBright * kToneBrightDb * oct + toneRing * kToneRingDb * std::exp(-x * x) - toneDull * std::min(oct, 1.f);
     held.v[b] += eq;
     held.n[b] += eq + toneBreath;
   }
@@ -1036,6 +1045,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     toneBright = sh.bright;
     toneBreath = 20.f * std::log10(std::max(ctx.get(synth.breath), 0.001f) / 0.05f);
   }
+  toneAge += dt;
+  // the bloom: what is left of the soft start, and with it the dullness
+  const float bloom = singerTone >= 0 ? std::exp(-toneAge / kBloomTime) * std::clamp(1.f - hardness, 0.1f, 1.5f) : 0.f;
+  toneDull = kBloomDullDb * bloom;
   const bool layer = edge || toned;
   if (layer && !edgeOn) {
     edgeOn = true;
@@ -1064,9 +1077,13 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       hiss[i] = 1.2247449f * (edgeRng.uni() + edgeRng.uni());  // unit variance
     }
     if (toned) {  // (the tap is at full voicing)
-      const float to = edge ? 1.f : p.voicing, by = (to - toneVoicing) / float(out.frames);
-      if (snapEdge) toneVoicing = to;
-      else for (int i = 0; i < out.frames; ++i) tap[i] *= (toneVoicing += by);
+      const float rise = smoothstep01(toneAge / (kToneAttack + std::max(0.f, hardness) * (kHardAttack - kToneAttack)));
+      const float to = edge ? 1.f : std::max(toneFrom * std::exp(-toneAge / kToneAttack), std::min(voicing, rise) * std::exp2(-kBloomDb * bloom * (1.f / 6.0206f))), by = (to - toneVoicing) / float(out.frames);
+      for (int i = 0; i < out.frames; ++i) {  // the breath rises with the voice
+        toneVoicing += by;
+        tap[i] *= toneVoicing;
+        hiss[i] *= toneVoicing;
+      }
     }
     voiced.process(tap, wet, out.frames);
     noisy.process(hiss, wet, out.frames);
