@@ -1,7 +1,7 @@
-# Lessons: how the words were made to work
+# Lessons
 
-What we learned in December 2026 turning Vox's lyrics from 41 % to 97 % understood, for whoever works
-on the voice next. Results are in [`speech-edges.md`](speech-edges.md) and
+What we learned in December 2026, for whoever works on the voice next: first turning Vox's lyrics from 41 % to 97 %
+understood, then making it sound like a singer ([below](#sounding-like-a-singer)). Results are in [`speech-edges.md`](speech-edges.md) and
 [`intelligibility.md`](intelligibility.md); this page is about method.
 
 ## The short version
@@ -79,6 +79,49 @@ Worth knowing so they aren't tried again: consonant level alone (+12 dB changed 
 alone (48 %), synthkit cutting off final stops (none of 111 was cut), reverb hiding endings (the default has none),
 and better rules without speech (49 to 54 % in a short try; good rule-based speech exists, after years of tuning).
 
+## Sounding like a singer
+
+The second half of December: the singer voices, slurs, techniques and settings.
+
+**What worked**
+
+- **Learn a rule from real singers, and play it with Vox's own source.** A vowel's spectrum as a function of pitch and
+  loudness was "a huge improvement"; tuning the tract by hand hadn't come close.
+- **Put the synth through the singer's own notes** (`measure_slurs.py`). "Slurs sound wrong" became four numbers, and each
+  had a fix.
+- **Little and correlated beats large and random.** The owner liked vowel movement at 0.2 and no higher.
+
+**What didn't**
+
+| Tried | Result |
+|---|---|
+| A large neural singer's (SoulX-Singer) pitch and loudness curves on Vox | worse than Vox alone, to the owner. The curves belong to that voice |
+| Its lyrics as a target | on hold with the rest of the lyrics |
+| A real singer's spectra replayed frame by frame | a wah-wah: they pulse with *her* vibrato, not Vox's |
+| Vox's level and movement on real partials | less real than either |
+| Slow settling of the vowel after a consonant | measurable, inaudible |
+| Matching colour up to 4.5 kHz and calling it done | the owner heard the missing top at once. Look to 16 kHz |
+| Dividing the source out by frequency | boomy low notes: it goes by harmonic number |
+| Register as a tilt on the singers | a second Brightness (0.89 the same) |
+
+**Faults, and what each one teaches**
+
+| Heard or found | Cause | Check |
+|---|---|---|
+| "I can't hear the articulation settings" | he was right: silence for breath, soft starts over hard ones, settings with no path to the new voices. **A new kind of voice needs every setting tried on it** | `test_settings.py` |
+| Clicky attacks, three times | (1) snapping back in the last note's fade, (2) the envelope multiplied in twice, (3) a blank first frame | `test_clicks.py` |
+| A burst 10 dB over the note on a slur | a shape used before it was measured | `test_clicks.py` |
+
+- **Look for the blank frame.** Three faults were something running on from a state nobody had set yet. When a layer
+  switches on in mid-note, ask what each "previous" value holds.
+- **A soft start hides faults.** They came out when the attack was made hard. Test at the extremes.
+- **A setting that changes the sound isn't one that works.** Onset passed an "is it different?" test by going silent.
+  Test for what the label promises.
+- **A test that fails now and then has found something.** One click in 480 notes was the tip of a burst in every build.
+- **Pitch trackers jump an octave** at soft starts. "14 semitones low" was 2. Leave those readings out.
+- **Look at a clip's peak before sending it** (`make_clips.py` prints it). A render at three times its neighbours' level was a fault.
+- **Measure overlap before adding a control** (`setting_overlap.py`).
+
 ## Known faults
 
 - **"But" and "like" end weakly.** Their final t and k are loud enough in total, but the recording's puff of air
@@ -90,6 +133,11 @@ and better rules without speech (49 to 54 % in a short try; good rule-based spee
 
 ## Working notes
 
+- **Read the whole output and the exit code.** A failing click test went to CI because only its last lines were looked at.
+- **The macOS job is often cancelled while it waits for a machine.** That isn't a failure: rerun it
+  (`gh api -X POST repos/10d6/vox/actions/runs/<id>/rerun-failed-jobs`), more than once if need be.
+- **`--check` warns that one of its 25 random patches peaks over +12 dB.** New parameters change which patches it draws. It has
+  been there since the scoop settings.
 - **Changing the units:** `make_speech_units.py` keeps `units_raw.pkl`, so changes to its last steps rerun in seconds
   instead of six minutes. Finding and aligning the sentences takes 20 to 60 minutes.
 - **CI failures that aren't yours:** look at the other synths and at synthkit's history first. The Windows job failed for

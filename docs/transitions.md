@@ -6,7 +6,10 @@ checked, **[D]** derived, **[T]** a tuning choice to revisit by ear.
 
 ## Onsets (`onset.type`, `onset.velocity`)
 
-Notes that start from silence. Glottal (hard), balanced and aspirate onsets differ in when the
+This section is the Modelled voice's. The singers' starts, and what Onset does to them:
+[`singer-tones.md`](singer-tones.md).
+
+Notes that start from silence (one struck in the last note's fade keeps sounding, and Onset does nothing). Glottal (hard), balanced and aspirate onsets differ in when the
 folds close against the rise of breath pressure; one control morphs between them (control §3 [D]).
 The effective hardness is `onset.type` + 1.2 × `onset.velocity` × (velocity − 0.6), clamped to
 ±1, so a hard key strike gives a harder start.
@@ -30,14 +33,16 @@ Measured in VocalSet (control §3.1 [V], 9,691 transitions from 20 singers):
 - **Glide:** a second-order response with damping 0.73 (VocalSet's fit: 0.71–0.75 over singers),
   on an offset from the new note, so pitch bend still acts at once. `legato.time` is the 10–90 %
   time (96 ms median; fast passages 57–62, slow 115–117, breathy 122) and sets the natural
-  frequency: ω = 2.25 / time.
+  frequency: ω = 2.25 / time. Quicker playing shortens it in proportion ([`techniques.md`](techniques.md)). The kit's own Glide
+  would be a second slide on top, so it isn't on the page.
 - **Overshoot:** VocalSet's overshoot is about constant in cents (13.6 for steps of 80–150 cents,
   14.6–16.3 for 150–600), while a linear glide's grows with the interval (3.5 % at ζ = 0.73). So a
   bump of (overshoot − 3.5 % of the interval, at least 0) is added in the direction of the step,
   peaking 80 ms after the glide reaches 90 % and decaying over ~100 ms [T for the shape].
 - **Preparation:** a dip opposite to the step (VocalSet: 9.1 cents). Singers make it *before* the
   change; a keyboard can't anticipate, so the glide waits 15 ms while the pitch dips [T], and only
-  after a note longer than 0.3 s. With `legato.prep` at 0 there is no wait.
+  after a note longer than 0.3 s. With `legato.prep` at 0 there is no wait; deeper
+  dips wait longer (about 90 ms at 100 cents), and a scooped slur has none.
 - **Vibrato:** dips to 35 % depth over 40 ms at the change and recovers over ~250 ms, so it
   doesn't blur the transition (control §3.1: reset or align vibrato at legato changes [D]).
 

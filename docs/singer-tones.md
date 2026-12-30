@@ -31,7 +31,7 @@ and noise spectra at 48 mel-spaced frequencies, each fitted as
 | Dynamics, effort | her own change of colour with loudness |
 | Tract length | stretches the spectrum, against 14.6 cm (women) and 17.5 cm (men) |
 | Ring, brightness | an EQ: at 3 kHz, and over 1 kHz |
-| Pressed-breathy, breath | the source, as ever; dynamics no longer move Rd |
+| Pressed–relaxed, breath | the source, as ever; dynamics no longer move Rd |
 | Vowel movement | shifts the first three resonances (more than in proportion: 0.2 is as it was, 1 about twice) |
 | Vowel glide | how fast the tone follows the vowel chart |
 | Onset | below 0, her breath leads the voice by up to 90 ms; above 0 less bloom, and past 0.3 a sharper, brighter attack |
@@ -42,7 +42,7 @@ and do nothing. It exists because the owner couldn't hear the articulation setti
 was 90 ms of silence, a hard one was slowed by the soft start, Register and Vowel glide did nothing, tract length
 moved the level by 20 dB, and greyed-out settings moved it by up to 3.
 
-The level is the modelled tract's, so dynamics and the balance with consonants are unchanged. Consonants are still
+The level is set as the modelled tract's is, so dynamics and the balance with consonants are unchanged. Consonants are still
 the tract's, or measured speech with lyrics.
 
 The voiced spectrum has Vox's source divided out **by harmonic number**: the source's shape goes with the note.
@@ -50,7 +50,7 @@ The voiced spectrum has Vox's source divided out **by harmonic number**: the sou
 
 ## How a note starts
 
-Medians of 92 starts of held notes, scales and arpeggios in VocalSet, against the note once settled:
+Medians of 92 starts of held notes, scales and arpeggios in VocalSet (`tools/measure_starts.py`, a cleaned-up version, finds 97 and agrees within about 1.5 dB), against the note once settled:
 
 | ms after the start | 0 | 20 | 40 | 60 | 100 | 150 | 225 |
 |---|---|---|---|---|---|---|---|
@@ -90,7 +90,16 @@ before the new consonant (below 35 % of the held level the new shape is now take
 ## A blank first frame
 
 A start from silence took the right shape for 5 ms, then ran on for 15 ms from a "last segment" that was blank, 20 dB
-too loud. The soft start mostly hid it; a hard onset showed a spike five times the note. Every start had it.
+too loud. The soft start mostly hid it; a hard onset showed a spike five times the note. Every start had it, and at the
+default settings was 4 to 6 dB too strong in its first 25 ms. Modelled lyrics had the same fault in another place: the first
+slur onto a consonant ran on from a tract shape nobody had measured yet (10 dB over the note). Both are in `test_clicks.py` and
+`test_settings.py` now.
+
+## Remaking the data
+
+`tools/make_singer_tones.py VocalSet/FULL lf200.txt > src/dsp/singer_tones_data.h`. VocalSet is 2 GB
+(https://zenodo.org/records/1442513); `lf200.txt` comes from `tools/lf_spectrum.cpp`. Needed when the glottal source's spectrum
+changes, or for another singer (add a row to `SINGERS`, a choice to `voice.singer`, and a preset).
 
 ## Limits
 
