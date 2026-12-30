@@ -1386,6 +1386,13 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     edgeOn = true;
     hopLeft = 0;
     snapEdge = snap;
+    // It runs on from the vowel the tract is singing, so that has to be measured by now: a blank or an old
+    // measurement here was a burst five times the note's level.
+    if (probeDirty) {
+      probe.measure(synth.edgeTables, areas, vox::kVowelSections, length, sr, 0.f, tractDb, tractDelay);
+      probeDirty = false;
+      probeAge = 0;
+    }
     for (int b2 = 0; b2 < vox::edge::kBands; ++b2) { frameNow.v[b2] = tractDb[b2]; frameNow.n[b2] = vox::edge::kFloorDb; }
     std::fill(delayLine, delayLine + 256, 0.f);
     std::fill(delayHiss, delayHiss + 256, 0.f);
