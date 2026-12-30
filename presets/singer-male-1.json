@@ -1,0 +1,31 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 1,
+  "name": "Singer: Male 1",
+  "params": {
+    "tract.length": 17.5,
+    "vowel.back": 0.612,
+    "vowel.close": 0,
+    "voice.register": 0,
+    "voice.dynamics": -6,
+    "src.rd": 0.8,
+    "src.breath": 0.05,
+    "voice.ring": 0.2,
+    "voice.bright": 0,
+    "voice.tuning": 1,
+    "voice.tuneAmt": 0.8,
+    "vib.depth": 60,
+    "vib.rate": 5.5,
+    "vib.onset": 0.2,
+    "vib.irregular": 0.3,
+    "onset.type": 0.0,
+    "legato.time": 95,
+    "src.variation": 0.4,
+    "vowel.start": 0,
+    "voice.singer": 3,
+    "voice.pitchLevel": 10,
+    "voiceMode": 2,
+    "out.gain": -3
+  }
+}

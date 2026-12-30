@@ -7,6 +7,10 @@
       "title": "Voice",
       "controls": [
         {
+          "param": "voice.singer",
+          "info": "Whose vowels you hear. Modelled: Vox's own simulated mouth. The others: the tone of a real singer, learned from recordings and played by Vox. They sound most natural in the singer's own range: C4 to F#5 for the women, B2 to F4 for the men."
+        },
+        {
           "param": "voice.dynamics",
           "size": "large",
           "info": "How loud and how hard the singer sings, in dB below full voice. Quieter is also breathier, darker and slightly flat; louder brightens, widens the vibrato and goes a little sharp. The mod wheel (CC 1)."
@@ -245,6 +249,34 @@
         }
       },
       "why": "The lyrics choose the vowels. Turn Lyrics off to play vowels yourself."
+    },
+    "voice.twang": {
+      "when": {
+        "param": "voice.singer",
+        "is": 0
+      },
+      "why": "Only for the Modelled singer. The others have this in their recorded tone."
+    },
+    "voice.tuning": {
+      "when": {
+        "param": "voice.singer",
+        "is": 0
+      },
+      "why": "Only for the Modelled singer. The others have this in their recorded tone."
+    },
+    "voice.tuneAmt": {
+      "when": {
+        "param": "voice.singer",
+        "is": 0
+      },
+      "why": "Only for the Modelled singer. The others have this in their recorded tone."
+    },
+    "tract.nasal": {
+      "when": {
+        "param": "voice.singer",
+        "is": 0
+      },
+      "why": "Only for the Modelled singer. The others have this in their recorded tone."
     }
   }
 }

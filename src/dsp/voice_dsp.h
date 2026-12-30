@@ -463,6 +463,9 @@ class Singer {
     for (auto& z : fricZ_) z[0] = z[1] = 0.f;
     for (int k = 0; k < fric::kBands; ++k) { eqDb_[k] = 0.f; fric::design(k, 0.f, fsIn_, fricC_[k]); }
   }
+  // The vibrato now, and a quarter cycle ahead (semitones).
+  float vibrato() const { return vibNow_; }
+  float vibratoRise() const { return vibRise_; }
   // A note starts (not a legato change): vibrato depth ramps up again from here.
   void noteOn() { vibAge_ = 0.f; duckAge_ = 1e3f; }
   // A legato note change: the vibrato dips to 35 % depth over 40 ms and recovers over ~250 ms, so
@@ -483,7 +486,8 @@ class Singer {
   // Render `n` samples at the output rate, adding into out.
   // `tap`, if given, gets the glottal source as it enters the tract at full voicing (flow derivative
   // plus aspiration, at the output rate), for the speech transitions (speech_edges.h).
-  void render(float* out, int n, float* tap = nullptr) {
+  // `tube` false: only the source is wanted (the tap); the tract rests and out gets silence.
+  void render(float* out, int n, float* tap = nullptr, bool tube = true) {
     const float dtOut = 1.f / fsOut_;
     voicingStep_ = n > 0 ? (std::clamp(p_.voicing, 0.f, 1.f) - voicingNow_) / float(2 * n) : 0.f;
     const float fricWant = std::max(0.f, p_.fric) * fric::kLevel;
@@ -524,6 +528,7 @@ class Singer {
         const float drift = var * (noise::kSlowCents * wander_[0] + noise::kFastCents * wander_[1]);
         ampWander_ = std::exp2(var * noise::kAmpDb * wander_[2] / 6.0206f);
         src_.setRd(std::clamp(p_.rd + var * noise::kRdVar * wander_[3], 0.3f, 2.7f));
+        vibNow_ = 0.01f * depth * std::sin(vibPhase_); vibRise_ = 0.01f * depth * std::cos(vibPhase_);
         const float cents = depth * std::sin(vibPhase_) + drift;
         src_.setF0(p_.f0 * std::exp2(cents / 1200.f));
       }
@@ -560,7 +565,7 @@ class Singer {
           }
           fr = x * fricNow_ * (1.f - fric::kVoicedDip * voicingNow_ * (1.f - src_.opening()));
         }
-        y[s] = tract_.step(0.02f * (g + asp), fr);  // ~ -20 dBFS for an open vowel at mid pitch
+        y[s] = !tube ? 0.f : tract_.step(0.02f * (g + asp), fr);  // ~ -20 dBFS for an open vowel at mid pitch
       }
       if (tap) tap[k] = decTap_.process(e[0], e[1]) * ampWander_;
       float v = dec_.process(y[0], y[1]);
@@ -576,6 +581,7 @@ class Singer {
   float fsOut_ = 48000.f, fsIn_ = 96000.f;
   LFSource src_; Tract tract_; Decimator2 dec_, decTap_; Rng rng_, fricRng_;
   VoiceParams p_;
+  float vibNow_ = 0.f, vibRise_ = 0.f;
   float vibPhase_ = 0.f, wander_[4] = {0, 0, 0, 0}, ampWander_ = 1.f, dc_ = 0.f, dcIn_ = 0.f;
   float noiseLow_ = 0.f, noiseLp1_ = 0.f, noiseLp2_ = 0.f, kNoiseHp_ = 0.02f, kNoiseLp_ = 0.2f;
   float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f, duckAge_ = 1e3f;

@@ -23,6 +23,7 @@ Details and sources: [`dynamics.md`](dynamics.md).
 
 | ID | Name | Range | Default | Notes |
 |---|---|---|---|---|
+| `voice.singer` | Singer | Modelled, Female 1-2, Male 1-3 | Modelled | Whose vowels: the simulated tract's, or a real singer's learned tone ([singer-tones.md](singer-tones.md)). |
 | `voice.dynamics` | Dynamics | −24–0 dB | −8 | dB below full voice. Sets the level, and with it Rd, breath noise, vibrato extent and a little pitch drift. CC 1 (mod wheel). Modulatable. |
 | `voice.effort` | Effort variation | 0–2 | 1 | Loudness, brightness and breath wander together ([effort.md](effort.md)). |
 | `voice.velDyn` | Velocity → dynamics | 0–24 dB | 10 | How much the softest key strike takes off the dynamics. |
