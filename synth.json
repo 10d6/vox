@@ -29,5 +29,29 @@
       "28": "Run",
       "29": "Straight tone"
     }
+  },
+  "links": {
+    "params": [
+      "vowel.back",
+      "vowel.close",
+      "vowel.start",
+      "voice.dynamics",
+      "voice.bright",
+      "src.breath",
+      "vib.depth",
+      "vib.rate",
+      "voice.variation",
+      "onset.type",
+      "choir.size",
+      "choir.tuning",
+      "choir.timing",
+      "choir.voices",
+      "choir.width"
+    ],
+    "default": [
+      "vowel.back",
+      "vowel.close",
+      "voice.dynamics"
+    ]
   }
 }

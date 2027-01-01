@@ -51,6 +51,7 @@ jobs:
           python3 tools/test_clicks.py build/${SYNTH}_render
           python3 tools/test_techniques.py build/${SYNTH}_render
           python3 tools/test_settings.py build/${SYNTH}_render
+          python3 tools/test_section.py build/${SYNTH}_render
           python3 tools/check_docs.py build/${SYNTH}_render
       - name: Random playing (every note must stop)
         run: python3 synthkit/tools/stress.py build/${SYNTH}_render 200

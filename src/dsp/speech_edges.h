@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 #include "voice_dsp.h"
 
@@ -34,24 +35,30 @@ inline float hzOf(int band) {
 
 // In-place radix-2 FFT of kFft complex points (tables built once by build()).
 struct Fft {
-  float c[kFft / 2], s[kFft / 2];
+  float c[kFft], s[kFft];  // each stage's own twiddles, in a row: stage of half-length h from h on
   uint16_t rev[kFft];
   void build() {
-    for (int i = 0; i < kFft / 2; ++i) { c[i] = float(std::cos(2 * 3.141592653589793 * i / kFft)); s[i] = float(std::sin(2 * 3.141592653589793 * i / kFft)); }
+    for (int h = 1; h < kFft; h <<= 1)
+      for (int j = 0; j < h; ++j) { const int i = j * (kFft / 2 / h); c[h + j] = float(std::cos(2 * 3.141592653589793 * i / kFft)); s[h + j] = float(std::sin(2 * 3.141592653589793 * i / kFft)); }
     int bits = 0; while ((1 << bits) < kFft) ++bits;
     for (int i = 0; i < kFft; ++i) { int r = 0; for (int b = 0; b < bits; ++b) if (i >> b & 1) r |= 1 << (bits - 1 - b); rev[i] = uint16_t(r); }
   }
   void run(float* re, float* im, bool inverse) const {
     for (int i = 0; i < kFft; ++i) if (rev[i] > i) { std::swap(re[i], re[rev[i]]); std::swap(im[i], im[rev[i]]); }
-    for (int len = 2; len <= kFft; len <<= 1) {
-      const int h = len / 2, st = kFft / len;
-      for (int i = 0; i < kFft; i += len)
+    const float sign = inverse ? 1.f : -1.f;
+    for (int h = 1; h < kFft; h <<= 1) {
+      const float* wc = c + h;
+      const float* ws = s + h;
+      for (int i = 0; i < kFft; i += 2 * h) {
+        float* __restrict r0 = re + i; float* __restrict i0 = im + i;
+        float* __restrict r1 = re + i + h; float* __restrict i1 = im + i + h;
         for (int j = 0; j < h; ++j) {
-          const float wr = c[j * st], wi = inverse ? s[j * st] : -s[j * st];
-          const float a = re[i + j + h] * wr - im[i + j + h] * wi, b = re[i + j + h] * wi + im[i + j + h] * wr;
-          re[i + j + h] = re[i + j] - a; im[i + j + h] = im[i + j] - b;
-          re[i + j] += a; im[i + j] += b;
+          const float wr = wc[j], wi = sign * ws[j];
+          const float a = r1[j] * wr - i1[j] * wi, b = r1[j] * wi + i1[j] * wr;
+          r1[j] = r0[j] - a; i1[j] = i0[j] - b;
+          r0[j] += a; i0[j] += b;
         }
+      }
     }
   }
 };
@@ -75,7 +82,7 @@ struct Frame { float v[kBands], n[kBands]; };  // dB: voiced filter, noise filte
 template <int kTaps>
 class BandFilter {
  public:
-  void clear() { std::fill(h_, h_ + kTaps, 0.f); std::fill(d_, d_ + kTaps, 0.f); std::fill(x_, x_ + 2 * kTaps, 0.f); pos_ = 0; left_ = 0; silent_ = true; }
+  void clear() { std::fill(h_, h_ + kTaps, 0.f); std::fill(d_, d_ + kTaps, 0.f); std::fill(x_, x_ + 2 * kRing, 0.f); pos_ = 0; left_ = 0; silent_ = true; }
   // Glides over `ramp` samples to `h` (kTaps coefficients), or to silence (nullptr).
   void glideTo(const float* h, int ramp) {
     if (!h && silent_) return;
@@ -94,28 +101,77 @@ class BandFilter {
         left_ -= m;
         if (left_ <= 0 && toSilent_) { std::fill(h_, h_ + kTaps, 0.f); silent_ = true; }
       }
-      for (int j = 0; j < m; ++j) {
-        pos_ = pos_ == 0 ? kTaps - 1 : pos_ - 1;
-        x_[pos_] = x_[pos_ + kTaps] = in[i + j];
-        if (silent_) continue;
-        const float* x = x_ + pos_;
-        float acc[8] = {};
-        for (int k = 0; k < kTaps; k += 8)
-          for (int q = 0; q < 8; ++q) acc[q] += h_[k + q] * x[k + q];
-        out[i + j] += acc[0] + acc[1] + acc[2] + acc[3] + acc[4] + acc[5] + acc[6] + acc[7];
+      int j = 0;
+      for (; j + 4 <= m; j += 4) {  // four samples at once: the additions then don't wait for each other
+        for (int q = 0; q < 4; ++q) push(in[i + j + q]);
+        if (!silent_) four(x_ + pos_, out + i + j);
+      }
+      for (; j < m; ++j) {
+        push(in[i + j]);
+        if (!silent_) out[i + j] += one(x_ + pos_);
       }
       i += m;
     }
   }
  private:
   static constexpr int kSub = 16;
-  float h_[kTaps] = {}, d_[kTaps] = {}, x_[2 * kTaps] = {};
+  static constexpr int kRing = kTaps + 8;  // (the newest four may not overwrite what the first of them still reads)
+  void push(float v) { pos_ = pos_ == 0 ? kRing - 1 : pos_ - 1; x_[pos_] = x_[pos_ + kRing] = v; }
+  float one(const float* x) const {
+    float acc[8] = {};
+    for (int k = 0; k < kTaps; k += 8)
+      for (int q = 0; q < 8; ++q) acc[q] += h_[k + q] * x[k + q];
+    return acc[0] + acc[1] + acc[2] + acc[3] + acc[4] + acc[5] + acc[6] + acc[7];
+  }
+  // The same sums, in the same order, for four samples: the newest starts at x, the first at x + 3 (wrapped).
+  void four(const float* x, float* out) const {
+#if defined(__GNUC__) || defined(__clang__)
+    typedef float V __attribute__((vector_size(16)));
+    auto load = [](const float* p) { V v; __builtin_memcpy(&v, p, sizeof v); return v; };
+    const float* y[4];
+    for (int q = 0; q < 4; ++q) { int at = int(x - x_) + 3 - q; if (at >= kRing) at -= kRing; y[q] = x_ + at; }
+    V a0{}, b0{}, a1{}, b1{}, a2{}, b2{}, a3{}, b3{};
+    for (int k = 0; k < kTaps; k += 8) {
+      const V h = load(h_ + k), g = load(h_ + k + 4);
+      a0 += h * load(y[0] + k); b0 += g * load(y[0] + k + 4);
+      a1 += h * load(y[1] + k); b1 += g * load(y[1] + k + 4);
+      a2 += h * load(y[2] + k); b2 += g * load(y[2] + k + 4);
+      a3 += h * load(y[3] + k); b3 += g * load(y[3] + k + 4);
+    }
+    auto sum = [](V a, V b) { return a[0] + a[1] + a[2] + a[3] + b[0] + b[1] + b[2] + b[3]; };
+    out[0] += sum(a0, b0); out[1] += sum(a1, b1); out[2] += sum(a2, b2); out[3] += sum(a3, b3);
+#else
+    for (int q = 0; q < 4; ++q) { int at = int(x - x_) + 3 - q; if (at >= kRing) at -= kRing; out[q] += one(x_ + at); }
+#endif
+  }
+  float h_[kTaps] = {}, d_[kTaps] = {}, x_[2 * kRing] = {};
   int pos_ = 0, left_ = 0;
   bool silent_ = true, toSilent_ = false;
 };
 
 // Both band spectra of a frame to minimum-phase FIRs. The two real problems share each complex FFT.
-inline void design(const Tables& t, const Frame& f, BandFilter<kVoicedTaps>& voiced, BandFilter<kNoiseTaps>& noisy, int ramp) {
+// `kQuick`: e^x, sin and cos to about 1e-4 (-80 dB), for the singers behind a leader.
+inline float quickExp2(float x) {
+  x = std::clamp(x, -120.f, 120.f);
+  const int i = int(x + 128.f) - 128;  // (floor)
+  const float f = x - float(i), m = 1.f + f * (0.69303212f + f * (0.24137976f + f * (0.05203236f + f * 0.01355574f)));
+  const int32_t bits = (i + 127) << 23;
+  float e;
+  std::memcpy(&e, &bits, 4);
+  return e * m;
+}
+inline void quickSinCos(float x, float& s, float& c) {
+  const float t = x * 0.63661977f;
+  const int q = int(t + 16384.5f) - 16384;  // the nearest quarter turn
+  const float y = (t - float(q)) * 1.57079633f, z = y * y;
+  const float a = y * (1.f - z * (0.16666667f - z * (0.0083333310f - z * 0.00019840874f)));
+  const float b = 1.f - z * (0.5f - z * (0.041666638f - z * 0.0013888378f));
+  const bool odd = q & 1;
+  s = ((q & 2) ? -1.f : 1.f) * (odd ? b : a);
+  c = (((q + 1) & 2) ? -1.f : 1.f) * (odd ? a : b);
+}
+template <bool kQuick, int kTapsV, int kTapsN>
+inline void designPair(const Tables& t, const Frame& f, BandFilter<kTapsV>& voiced, BandFilter<kTapsN>& noisy, int ramp) {
   float re[kFft], im[kFft];
   float topV = -300.f, topN = -300.f;
   for (int b = 0; b < kBands; ++b) { topV = std::max(topV, f.v[b]); topN = std::max(topN, f.n[b]); }
@@ -138,8 +194,15 @@ inline void design(const Tables& t, const Frame& f, BandFilter<kVoicedTaps>& voi
       const int m = (kFft - k) & (kFft - 1);
       const float vr = 0.5f * (re[k] + re[m]), vi = 0.5f * (im[k] - im[m]);
       const float nr = 0.5f * (im[k] + im[m]), ni = 0.5f * (re[m] - re[k]);
-      const float av = std::exp(vr) * kN, an = std::exp(nr) * kN;
-      const float a = av * std::cos(vi), b = av * std::sin(vi), c = an * std::cos(ni), d = an * std::sin(ni);
+      float a, b, c, d;
+      if constexpr (kQuick) {
+        const float av = quickExp2(vr * 1.44269504f) * kN, an = quickExp2(nr * 1.44269504f) * kN;
+        quickSinCos(vi, b, a); quickSinCos(ni, d, c);
+        a *= av; b *= av; c *= an; d *= an;
+      } else {
+        const float av = std::exp(vr) * kN, an = std::exp(nr) * kN;
+        a = av * std::cos(vi); b = av * std::sin(vi); c = an * std::cos(ni); d = an * std::sin(ni);
+      }
       re[k] = a - d; im[k] = b + c;
       re[m] = a + d; im[m] = c - b;
     }
@@ -147,11 +210,14 @@ inline void design(const Tables& t, const Frame& f, BandFilter<kVoicedTaps>& voi
     auto fadeOut = [](float* h, int taps) {
       for (int i = taps * 3 / 4; i < taps; ++i) h[i] *= 0.5f + 0.5f * std::cos(kPi * float(i - taps * 3 / 4) / float(taps / 4));
     };
-    fadeOut(re, kVoicedTaps);
-    fadeOut(im, kNoiseTaps);
+    fadeOut(re, kTapsV);
+    fadeOut(im, kTapsN);
   }
   voiced.glideTo(onV ? re : nullptr, ramp);
   noisy.glideTo(onN ? im : nullptr, ramp);
+}
+inline void design(const Tables& t, const Frame& f, BandFilter<kVoicedTaps>& voiced, BandFilter<kNoiseTaps>& noisy, int ramp) {
+  designPair<false>(t, f, voiced, noisy, ramp);
 }
 
 // The tract's own response in the unit's bands: an impulse of flow derivative through a copy of the

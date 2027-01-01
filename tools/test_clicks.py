@@ -54,7 +54,7 @@ def sharpest(x, sr):
     e = np.sqrt(smooth(.0004)) / (np.sqrt(smooth(.015)) + 1e-5); i = int(e.argmax()); return float(e[i]), i / sr
 
 
-def singer(B, preset, seed, vm, down):
+def singer(B, preset, seed, vm, down, size=0):
     # a singer's tone, keys let go and struck again, and the technique keys (C1 D1 E1 F1) going up and down
     R = random.Random(seed); notes = []; t = .1; busy = {}
     for _ in range(24):
@@ -66,6 +66,7 @@ def singer(B, preset, seed, vm, down):
     ev = [{"t": round(a, 4), "on": n, "vel": v} for a, b, n, v in notes] + [{"t": round(b, 4), "off": n} for a, b, n, v in notes]
     ev.sort(key=lambda e: (e["t"], "on" in e)); p = json.load(open(os.path.join(ROOT, f"presets/{preset}.json")))
     p["params"].update({"voiceMode": vm, "vowel.start": seed % 4, "run.scale": seed % 6})
+    if size: p["params"].update({"choir.size": [2, 4, 7, 12][seed % 4], "choir.timing": [0, 25, 80][seed % 3]})
     json.dump({"patch": p, "events": ev, "length": max(b for _, b, _, _ in notes) + .8}, open(TMP + "/s.json", "w"))
     r = subprocess.run([B, TMP + "/s.json", "--out", TMP + "/s.wav"], capture_output=True, text=True); assert r.returncode == 0, r.stderr
     x, sr = sf.read(TMP + "/s.wav"); return sharpest(x.mean(1) if x.ndim > 1 else x, sr)
@@ -88,6 +89,11 @@ for lo, hi in ((59, 57), (55, 59), (60, 67)):
 for preset, down in (("singer-female-1", 0), ("singer-male-2", 12)):
     for vm in (1, 2):
         w, t, sd = max(singer(sys.argv[1], preset, s, vm, down) + (s,) for s in range(8))
+        total += w > 3.5
+        print(f"{preset}, voice mode {vm}: sharpest moment {w:.1f} (limit 3.5; run {sd} at {t:.3f} s)")
+for preset, down in (("section-sopranos", -3), ("section-basses", 15)):  # the rest of a section enters, slurs and ends behind its leader
+    for vm in (0, 2):
+        w, t, sd = max(singer(sys.argv[1], preset, s, vm, down, 1) + (s,) for s in range(8))
         total += w > 3.5
         print(f"{preset}, voice mode {vm}: sharpest moment {w:.1f} (limit 3.5; run {sd} at {t:.3f} s)")
 sys.exit(1 if total else 0)

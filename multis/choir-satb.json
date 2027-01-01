@@ -1,0 +1,79 @@
+{
+  "format": "sk.multi",
+  "version": 1,
+  "synth": "vox",
+  "name": "Choir: SATB",
+  "parts": [
+    {
+      "preset": "section-sopranos",
+      "pan": -0.35
+    },
+    {
+      "preset": "section-altos",
+      "pan": 0.2
+    },
+    {
+      "preset": "section-tenors",
+      "pan": -0.15
+    },
+    {
+      "preset": "section-basses",
+      "pan": 0.35
+    }
+  ],
+  "zones": [
+    {
+      "part": 0,
+      "key": [
+        60,
+        127
+      ],
+      "notes": "highest"
+    },
+    {
+      "part": 1,
+      "key": [
+        58,
+        127
+      ],
+      "notes": "rest"
+    },
+    {
+      "part": 2,
+      "key": [
+        30,
+        57
+      ],
+      "notes": "rest"
+    },
+    {
+      "part": 3,
+      "key": [
+        30,
+        59
+      ],
+      "notes": "lowest"
+    }
+  ],
+  "bus": {
+    "on": true,
+    "space": "Hall",
+    "level": 0,
+    "decay": 1.0,
+    "size": 1,
+    "damping": 50,
+    "predelay": 15,
+    "lowCut": 80,
+    "highCut": 12000
+  },
+  "links": {
+    "on": true,
+    "params": {
+      "vowel.back": 0.612,
+      "vowel.close": 0.0,
+      "vowel.start": "Vowel",
+      "voice.dynamics": -8
+    }
+  },
+  "chordWait": 20
+}

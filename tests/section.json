@@ -1,0 +1,43 @@
+{
+ "patch": "section-altos",
+ "params": {
+  "choir.size": 7,
+  "voiceMode": 2,
+  "vowel.start": 1
+ },
+ "length": 6,
+ "events": [
+  {
+   "t": 0.1,
+   "on": 60,
+   "vel": 90
+  },
+  {
+   "t": 1.5,
+   "on": 64,
+   "vel": 90
+  },
+  {
+   "t": 1.53,
+   "off": 60
+  },
+  {
+   "t": 3,
+   "off": 64
+  },
+  {
+   "t": 3.2,
+   "on": 67,
+   "vel": 60
+  },
+  {
+   "t": 4.4,
+   "off": 67
+  }
+ ],
+ "expect": {
+  "soundBy": 0.35,
+  "silentAfter": 5.4,
+  "peakBelow": -1
+ }
+}

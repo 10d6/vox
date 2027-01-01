@@ -5,7 +5,10 @@ is in [10d6/instrument-research](https://github.com/10d6/instrument-research)
 (`docs/voice/`, `data/voice_measurements/`, `tools/voice_proto/`). This page is
 the working plan; update it when a milestone lands or a decision changes.
 
-## Where it stands (30 December 2026)
+## Where it stands (1 January 2027)
+
+**Choir (M4) is the work in hand**, the owner's choice: sections and SATB multis are in ([`docs/choir.md`](docs/choir.md)); next is
+what he hears in them.
 
 The singer voices are the main sound, with expressive slurs and techniques, one control for each job, and a few consonants to
 start notes with. Lyrics work and are on hold. The owner called this a good stopping point.
@@ -16,7 +19,7 @@ start notes with. Lyrics work and are on hold. The owner called this a good stop
 - **Singer presets that scoop by themselves** (`scoop.when` at Phrase starts).
 - **Onset on Modelled** does nothing on a note struck before the last has died away (the singers' does).
 - **Brightness on Modelled includes Ring** (similarity 0.89). Separating them changes the presets.
-- **M4, choir**, and the rest of M5 (blue notes, register flips, grit).
+- The rest of **M5** (blue notes, register flips, grit).
 
 **Before a release (`v*` tag):** choose a licence, put `NOTICE.md`'s credits in the plugin zips and the page's about
 text ([`LICENSING.md`](LICENSING.md)), and remember that parameter IDs are permanent from then on.
@@ -142,12 +145,12 @@ Details in [`docs/lyrics.md`](docs/lyrics.md).
 - **M3c — plosives: dropped.** Modelled closure pressure and bursts; the measured transitions do this job.
 - Alongside: the source–tract interaction experiment, with before/after renders.
 
-### M4: Choir
-- Per-singer variation (research `choir.md`): pitch scatter, formant smear,
-  independent vibrato, onset scatter, voice quality.
-- Several singers per note inside one synth voice; SATB as a Multi.
-- A light-choir mode and WASM SIMD for the browser; the "how many full
-  singers" listening test sets the cost.
+### M4: Choir — first version in
+- Done: 1 to 12 singers a note, sharing four mouths; section presets; SATB, women's, men's, quartet and chord multis.
+  [`docs/choir.md`](docs/choir.md).
+- To settle by ear: are four mouths enough; the default spreads; the sections' balance and tone.
+- Could follow: one lyric for the whole choir (linking doesn't cover custom state: a synthkit change); just intonation between
+  the parts (the multi's scale); a faster browser build.
 
 ### M5: Styles and more phonemes
 - Wave 2 gestures: scoops, falls, runs and straight tone are done, with quicker slurs

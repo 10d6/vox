@@ -19,6 +19,7 @@ and played through Vox's own voice. The research behind it is in
 |---|---|
 | [`PLAN.md`](PLAN.md) | milestones, decisions, what's next |
 | [`docs/singer-tones.md`](docs/singer-tones.md) | the five singers: how their vowels were learned, what each control does to them |
+| [`docs/choir.md`](docs/choir.md) | sections of up to 12 singers, and the SATB choirs |
 | [`docs/techniques.md`](docs/techniques.md) | slurs, scoops, falls, runs, straight tone, and their keys |
 | [`docs/lyrics.md`](docs/lyrics.md) | typing lyrics; how syllables follow the notes |
 | [`docs/speech-edges.md`](docs/speech-edges.md) | how consonants are sung, scores, remaking the data |
@@ -52,6 +53,7 @@ python3 tools/test_singing.py build/vox_render # endings, delay, vowels (needs n
 python3 tools/test_clicks.py build/vox_render  # no clicks or bursts in random playing
 python3 tools/test_techniques.py build/vox_render # scoops, falls, runs: the pitch
 python3 tools/test_settings.py build/vox_render   # each setting works on the singers, or is greyed out
+python3 tools/test_section.py build/vox_render    # the choir: size, level, width, who sings what
 python3 tools/check_docs.py build/vox_render      # docs/parameters.md matches the build
 ```
 
@@ -75,6 +77,7 @@ The browser page and the plugins are built the same way as in synthkit: see
 | `tools/` | generators for the tables, calibration, the singing tests, and the measuring tools (`measure_*`, `setting_overlap.py`, `make_clips.py`); `tools/intelligibility/` tests words with speech recognisers |
 | `docs/` | see the table above |
 | `presets/` | factory presets (`init.json` is what a new instance starts on); a subfolder is a category |
+| `multis/` | the choirs: several parts, and which keys each one sings |
 | `tests/` | render scenarios checked in CI |
 | `ui/layout.json` | the panel layout (and `ui/custom.js` for custom widgets, `ui/style.css` for styles, or `ui/page.js` for a page of the synth's own: API.md §9a) |
 | `synthkit/` | the kit, as a pinned submodule |

@@ -16,6 +16,7 @@
 #include "dsp/vowel_map.h"
 #include "dsp/phoneme_levels.h"
 #include "dsp/phonemes.h"
+#include "dsp/section.h"
 #include "dsp/singer_tones.h"
 #include "dsp/speech_edges.h"
 #include "dsp/speech_units.h"
@@ -267,6 +268,17 @@ struct VoxVoice : Voice {
   float stepEffort(float dt);
   void startMovement();
   bool stepMovement(float amount, float dt);
+  // The rest of a choir section (docs/choir.md): they follow this voice. Off at one singer.
+  vox::section::Section choir;
+  bool choirOn = false, choirNew = true, choirNote = false;  // (started, told of a new note, at the next render)
+  uint32_t choirSeed = 1;
+  float choirPlace = 0.f;             // the leader's place in the stereo
+  bool choirFresh = false;
+  float choirQuick = 0.f;             // s: consonants among the others for this long
+  float choirScale = 1.f, leadGain[kControlBlock] = {};
+  float choirTail = 0.f;              // s: the last singer ends this long after the leader
+  vox::section::Settings choirSettings(VoiceContext& ctx) const;
+  void renderChoir(const vox::section::Settings& s, const vox::section::Lead& lead, const float* gain, bool quick, Buffer& out);
 };
 
 struct Vox : Synth {
@@ -275,6 +287,7 @@ struct Vox : Synth {
   Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
   Param length, back, close, glide, move, startWith, scoopWhen, scoopFrom, scoopDepth, scoopTime, scoopShape, scoopAbove, scoopVary, fallWhen, fallDepth, fallTime, runWhen, runKey, runScaleP, runSpeed, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
+  Param choirSize, choirTuning, choirTiming, choirVoices, choirWidth;
   // Lyrics
   Param lyricOn, lyricAdvance, lyricConsonants, lyricDiction, lyricRestart, envRelease;
   Custom<vox::Lyric> lyric;
@@ -505,6 +518,11 @@ struct Vox : Synth {
     vibRate = b.add("vib.rate").name("Vibrato rate").range(3.5, 8).def(5.3).unit("Hz").modulatable().group("Vibrato");
     vibOnset = b.add("vib.onset").name("Vibrato delay").range(0, 1.5).def(0.2).unit("s").group("Vibrato");
     vibIrregular = b.add("vib.irregular").name("Vibrato irregularity").range(0, 1).def(0.3).modulatable().group("Vibrato");
+    choirSize = b.add("choir.size").name("Singers").range(1, vox::section::kMost).integer().def(1).group("Section");
+    choirTuning = b.add("choir.tuning").name("Pitch spread").range(0, 40).def(10).unit("ct").group("Section");
+    choirTiming = b.add("choir.timing").name("Timing spread").range(0, 80).def(25).unit("ms").group("Section");
+    choirVoices = b.add("choir.voices").name("Different voices").range(0, 1).def(0.5).group("Section");
+    choirWidth = b.add("choir.width").name("Width").range(0, 1).def(0.7).group("Section");
     nasal = b.add("tract.nasal").name("Nasal").range(0, 2).def(0).unit("cm²").modulatable().group("Tract");
 
     b.kitDefault("env1.attack", 0.003);  // the onset (onset.type) shapes the attack instead
@@ -527,7 +545,23 @@ struct Vox : Synth {
 void VoxVoice::prepare(const PrepareInfo& info) {
   sr = static_cast<float>(info.sampleRate);
   singer.prepare(sr, 1);
+  choir.prepare(sr, &synth.lfTable);
+  choirOn = false;
   fresh = true;
+}
+
+vox::section::Settings VoxVoice::choirSettings(VoiceContext& ctx) const {
+  vox::section::Settings s;
+  s.size = ctx.choice(synth.who) > 0 ? std::clamp(int(ctx.get(synth.choirSize) + 0.5f), 1, vox::section::kMost) : 1;
+  s.cents = ctx.get(synth.choirTuning);
+  s.seconds = 0.001f * ctx.get(synth.choirTiming);
+  s.differ = ctx.get(synth.choirVoices);
+  s.width = ctx.get(synth.choirWidth);
+  return s;
+}
+
+void VoxVoice::renderChoir(const vox::section::Settings& s, const vox::section::Lead& lead, const float* gain, bool quick, Buffer& out) {
+  choir.render(s, lead, gain, std::max(0, singerTone), sung, synth.edgeTables, quick, out.left, out.right, out.frames);
 }
 
 // Real singers' resonances move by 1-2 semitones over a held note (docs/vowel-movement.md); one that
@@ -683,6 +717,8 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
     effortSlow[0] = effortSlow[1] = effortQuick[0] = effortQuick[1] = 0.f;
     effortHop = effortFrom = effortTo = 0.f;
     runRng.s = (edgeRng.s * 2246822519u) | 1u;
+    choirNew = true;
+    choirSeed = edgeRng.s * 3266489917u;
     moveWander[0] = moveWander[1] = moveWander[2] = 0.f;
     startMovement();
     glideKind = 0;
@@ -750,6 +786,7 @@ void VoxVoice::start(const NoteOn& n, const StartInfo& s) {
   segAge = 0.f;
   shownSeg = -1;
   edgeSeg = -1;
+  choirNote = true;
   if (!s.legato) singer.noteOn();
   chooseRegister = !s.legato;  // a legato note keeps the register unless it goes well past the break
 }
@@ -929,7 +966,8 @@ void VoxVoice::edgeFrame(const Seg& cur, bool tailDone) {
     }
   frameNow = want;
   const int ramp = std::max(16, int(hopSec * sr));
-  design(synth.edgeTables, frameNow, voiced, noisy, ramp);
+  if (choirOn) designPair<true>(synth.edgeTables, frameNow, voiced, noisy, ramp);
+  else design(synth.edgeTables, frameNow, voiced, noisy, ramp);
 }
 
 // A diphthong's glide to its second element, at the end of its syllable (nothing for other vowels).
@@ -1010,6 +1048,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   if (waitLeft > 0.f) {  // the syllable before is still ending on another voice
     waitLeft -= float(out.frames) / sr;
     entry = 0.f;
+    if (choirOn && !choirNew) {  // (the others may still be ending the last note)
+      const float none[kControlBlock] = {};
+      renderChoir(choirSettings(ctx), vox::section::Lead{noteHz}, none, false, out);
+    }
     return;
   }
   auto& tract = singer.tract();
@@ -1349,11 +1391,26 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   const bool edge = cur.role == kEdge;
   singerTone = ctx.choice(synth.who) - 1;
   const bool toned = singerTone >= 0 && !consonant;
+  const auto section = choirSettings(ctx);
+  if (choirNew || (!choirOn && section.size > 1)) {
+    choirOn = section.size > 1;
+    if (choirOn) choir.start(choirSeed, section, choirNew);
+    choirFresh = choirNew;
+    if (!choirNew) choirPlace = 0.f;
+    choirScale = choirOn ? choir.scale() : 1.f;
+    choirNew = false;
+  } else if (choirOn && choirNote) {
+    choir.note(section, false);
+  }
+  if (choirOn && !choir.busy(section) && choirScale > 0.999f) choirOn = false;
+  choirNote = false;
+  choirQuick = edge || glideKind ? 0.2f : std::max(0.f, choirQuick - dt);
+  choirTail = choirOn ? choir.tail(section) : 0.f;
   if (singerTone >= 0) {
     sung.midi = 69.f + 12.f * std::log2(sungF0 / 440.f);
     sung.louder = dyn - kToneUsualDb;
-    sung.swing = singer.vibrato();
-    sung.rise = singer.vibratoRise();
+    sung.swing = choirOn ? 0.f : singer.vibrato();  // (in a section each has their own)
+    sung.rise = choirOn ? 0.f : singer.vibratoRise();
     const float follow = toneFresh ? 1.f : 1.f - std::exp(-dt / (0.0004f * ctx.get(synth.glide)));  // Vowel glide
     sung.back += follow * (back - sung.back);
     sung.close += follow * (close - sung.close);
@@ -1411,6 +1468,7 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       hopSec = edge || glideKind || segAge < 0.05f ? vox::edge::kFrameSec : 2.f * vox::edge::kFrameSec;
       hopLeft += std::max(out.frames, int(hopSec * sr));
       edgeFrame(cur, tailDone);
+      if (choirOn) choir.remember(frameNow);
     }
     for (int i = 0; i < out.frames; ++i) {
       wet[i] = 0.f;
@@ -1442,13 +1500,15 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
       delayLine[delayPos] = wet[i];
       delayHiss[delayPos] = hissOut[i];
       const float wv = delayLine[(delayPos - delay) & 255], wn = delayHiss[(delayPos - delay) & 255];
-      const float w = toned ? wv * toneRise[i] + wn * hissRise[i] : wv + wn;
+      // (the leader breathes for the whole section: their breaths add up to as much as one)
+      const float w = toned ? wv * toneRise[i] + (choirOn ? wn / choirScale : wn) * hissRise[i] : wv + wn;
       delayPos = (delayPos + 1) & 255;
       tractShare = want > tractShare ? std::min(want, tractShare + rate) : std::max(want, tractShare - rate);
       const float s = tractShare * tractShare * (3.f - 2.f * tractShare);
       // (a consonant's own gain, still fading, isn't for the singer's vowel)
       const float undo = toned && !edge ? phFrom + (phTo - phFrom) * float(i + 1) / float(out.frames) : 1.f;
       buf[i] = s * buf[i] + (1.f - s) * w * undo;
+      leadGain[i] = toned ? (1.f - s) * toneRise[i] * undo : 0.f;
     }
     if (!layer && tractShare >= 1.f) edgeOn = false;
   }
@@ -1460,11 +1520,36 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   const float entryRise = 1.f / (entrySec * sr);
   for (int i = 0; i < out.frames; ++i) {
     entry = std::min(1.f, entry + entryRise);
-    out.add(i, buf[i] * (g0 + step * float(i + 1)) * ampNow[i] * smoothstep01(entry));
+    leadGain[i] *= (g0 + step * float(i + 1)) * ampNow[i] * smoothstep01(entry);
+    buf[i] = buf[i] * (g0 + step * float(i + 1)) * ampNow[i] * smoothstep01(entry);
+  }
+  if (choirOn) {
+    vox::section::Lead lead;
+    lead.f0 = p.f0;
+    lead.rd = p.rd;
+    lead.vib = singer.vibratoDepth();
+    lead.vibRate = p.vibRate;
+    lead.breath = p.breath;
+    lead.jitter = p.jitter;
+    lead.shimmer = p.shimmer;
+    if (!edgeOn) std::fill(leadGain, leadGain + out.frames, 0.f);
+    renderChoir(section, lead, leadGain, choirQuick > 0.f, out);
+    const float to = choir.scale(), by = (to - choirScale) / float(out.frames);
+    for (int i = 0; i < out.frames; ++i) buf[i] *= choirScale + by * float(i + 1);
+    choirScale = to;
+  }
+  if (choirOn) {
+    const float to = vox::section::Section::leaderPlace(section);
+    choirPlace = choirFresh ? to : choirPlace + (1.f - std::exp(-dt / 0.05f)) * (to - choirPlace);
+    choirFresh = false;
+    const float a = (1.f + choirPlace) * 0.25f * vox::kPi, l = 1.4142136f * std::cos(a), r = 1.4142136f * std::sin(a);
+    for (int i = 0; i < out.frames; ++i) out.add(i, l * buf[i], r * buf[i]);
+  } else {
+    for (int i = 0; i < out.frames; ++i) out.add(i, buf[i]);
   }
   if (fading) {
     fadeAge += dt;
-    if (fadeAge > 1.5f * rel) finished = true;
+    if (fadeAge > 1.5f * rel + choirTail) finished = true;
   }
 }
 
