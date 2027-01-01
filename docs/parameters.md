@@ -66,7 +66,20 @@ Details: [`choir.md`](choir.md). Not on Modelled.
 | `choir.tuning` | Pitch spread | 0–40 ct | 10 | Standard deviation of their pitch errors. |
 | `choir.timing` | Timing spread | 0–80 ms | 25 | Standard deviation of how late they are, behind the leader. |
 | `choir.voices` | Different voices | 0–1 | 0.5 | How much their mouths and tones differ. |
-| `choir.width` | Width | 0–1 | 0.7 | Across the stereo. |
+| `choir.width` | Width | 0–1 | 0.7 | Across the stereo; with the mics on, 1 is 5 m. |
+
+## Mics
+
+Details: [`mics.md`](mics.md). In the Mics panel; the last two are labelled Left–right and Back there.
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `mic.on` | Mics | off/on | off | Off: no microphones, as before. |
+| `mic.distance` | Mic distance | 0.4–20 m | 3 | To the front row. The balance with the Room moves, the loudness hardly. |
+| `mic.elevation` | Mic elevation | 0–90 ° | 15 | 90: straight above. |
+| `mic.angle` | Mic angle | −180–180 ° | 0 | 0 in front, 90 on the singers' left, 180 behind. |
+| `stage.side` | Stands left–right | −6–6 m | 0 | Where these singers stand, seen from the front. |
+| `stage.back` | Stands back | 0–10 m | 0 | Behind the front row. |
 
 ## Techniques
 

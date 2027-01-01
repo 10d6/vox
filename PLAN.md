@@ -7,8 +7,8 @@ the working plan; update it when a milestone lands or a decision changes.
 
 ## Where it stands (1 January 2027)
 
-**Choir (M4) is the work in hand**, the owner's choice: sections and SATB multis are in ([`docs/choir.md`](docs/choir.md)); next is
-what he hears in them.
+**Choir (M4) is the work in hand**, the owner's choice: sections and SATB multis are in ([`docs/choir.md`](docs/choir.md)), and he likes them;
+microphones and a stage ([`docs/mics.md`](docs/mics.md)) are out for his ears.
 
 The singer voices are the main sound, with expressive slurs and techniques, one control for each job, and a few consonants to
 start notes with. Lyrics work and are on hold. The owner called this a good stopping point.
@@ -148,7 +148,8 @@ Details in [`docs/lyrics.md`](docs/lyrics.md).
 ### M4: Choir — first version in
 - Done: 1 to 12 singers a note, sharing four mouths; section presets; SATB, women's, men's, quartet and chord multis.
   [`docs/choir.md`](docs/choir.md).
-- To settle by ear: are four mouths enough; the default spreads; the sections' balance and tone.
+- The owner, 1 January 2027: the presets sound good; 12 singers are sometimes worth it, depending on the section's settings.
+- Microphones and a stage: [`docs/mics.md`](docs/mics.md). If he prefers them, the older choirs could move onto the stage too.
 - Could follow: one lyric for the whole choir (linking doesn't cover custom state: a synthkit change); just intonation between
   the parts (the multi's scale); a faster browser build.
 

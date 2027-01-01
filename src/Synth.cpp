@@ -17,6 +17,7 @@
 #include "dsp/phoneme_levels.h"
 #include "dsp/phonemes.h"
 #include "dsp/section.h"
+#include "dsp/stage.h"
 #include "dsp/singer_tones.h"
 #include "dsp/speech_edges.h"
 #include "dsp/speech_units.h"
@@ -272,8 +273,7 @@ struct VoxVoice : Voice {
   vox::section::Section choir;
   bool choirOn = false, choirNew = true, choirNote = false;  // (started, told of a new note, at the next render)
   uint32_t choirSeed = 1;
-  float choirPlace = 0.f;             // the leader's place in the stereo
-  bool choirFresh = false;
+  float leadPan[2] = {-1.f, 0.f};     // the leader's place in the stereo
   float choirQuick = 0.f;             // s: consonants among the others for this long
   float choirScale = 1.f, leadGain[kControlBlock] = {};
   float choirTail = 0.f;              // s: the last singer ends this long after the leader
@@ -287,6 +287,9 @@ struct Vox : Synth {
   Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
   Param length, back, close, glide, move, startWith, scoopWhen, scoopFrom, scoopDepth, scoopTime, scoopShape, scoopAbove, scoopVary, fallWhen, fallDepth, fallTime, runWhen, runKey, runScaleP, runSpeed, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
+  Param micOn, micDistance, micElevation, micAngle, stageSide, stageBack;
+  vox::stage::Setup stage;  // where this part stands and the mics are (set in processEvents)
+  vox::stage::Desk desk;
   Param choirSize, choirTuning, choirTiming, choirVoices, choirWidth;
   // Lyrics
   Param lyricOn, lyricAdvance, lyricConsonants, lyricDiction, lyricRestart, envRelease;
@@ -364,6 +367,8 @@ struct Vox : Synth {
   // "Detached notes" mode a note played while another is held (legato) continues the syllable.
   void processEvents(EventContext& ctx) override {
     lyricsActive = ctx.on(lyricOn);
+    stage = {ctx.on(micOn) && !bypassed, ctx.get(micDistance), ctx.get(micElevation), ctx.get(micAngle), ctx.get(stageSide), ctx.get(stageBack)};
+    stage.spread = ctx.choice(who) > 0 && ctx.get(choirSize) > 1.5f ? 0.3f + 0.65f * vox::stage::kHalfWidth * ctx.get(choirWidth) : 0.f;
     consonantScale = ctx.get(lyricConsonants);
     dictionDb = ctx.get(lyricDiction);
     static constexpr const char* kStarts[] = {"", "M", "N", "L", "W", "Y", "D", "B"};
@@ -523,6 +528,12 @@ struct Vox : Synth {
     choirTiming = b.add("choir.timing").name("Timing spread").range(0, 80).def(25).unit("ms").group("Section");
     choirVoices = b.add("choir.voices").name("Different voices").range(0, 1).def(0.5).group("Section");
     choirWidth = b.add("choir.width").name("Width").range(0, 1).def(0.7).group("Section");
+    micOn = b.add("mic.on").name("Mics").toggle().def(0).group("Mics");
+    micDistance = b.add("mic.distance").name("Mic distance").range(0.4, 20).log().def(3).unit("m").group("Mics");
+    micElevation = b.add("mic.elevation").name("Mic elevation").range(0, 90).def(15).unit("°").group("Mics");
+    micAngle = b.add("mic.angle").name("Mic angle").range(-180, 180).def(0).unit("°").group("Mics");
+    stageSide = b.add("stage.side").name("Stands left–right").range(-6, 6).def(0).unit("m").group("Mics");
+    stageBack = b.add("stage.back").name("Stands back").range(0, 10).def(0).unit("m").group("Mics");
     nasal = b.add("tract.nasal").name("Nasal").range(0, 2).def(0).unit("cm²").modulatable().group("Tract");
 
     b.kitDefault("env1.attack", 0.003);  // the onset (onset.type) shapes the attack instead
@@ -535,9 +546,25 @@ struct Vox : Synth {
   void prepare(const PrepareInfo& info) override {
     if (!lfBuilt) { lfTable.build(); lfBuilt = true; }
     edgeTables.build(float(info.sampleRate));
+    desk.prepare(float(info.sampleRate));
     envRelease = info.param("env1.release");
     for (auto& ch : noteSyl) for (auto& n : ch) n = -1;
   }
+
+  // The microphones, after the voices. The shared room hears the singers from all round, not as the mics do.
+  void processGlobal(GlobalContext& ctx, Buffer& io) override {
+    bypassed = ctx.fxBypassed();
+    stage.on = ctx.on(micOn) && !bypassed;
+    if (desk.idle(stage)) return;
+    const auto bus = ctx.bus();
+    float l[kControlBlock], r[kControlBlock];
+    desk.process(stage, bus.shared, bus.wetGain, bus.space, bus.decay, io.left, io.right, l, r, io.frames);
+    if (bus.shared) {
+      Buffer s = ctx.send();
+      for (int i = 0; i < io.frames; ++i) s.add(i, l[i], r[i]);
+    }
+  }
+  bool bypassed = false;  // (the page's Bypass FX)
 
   std::unique_ptr<Voice> makeVoice() override { return std::make_unique<VoxVoice>(*this); }
 };
@@ -557,6 +584,15 @@ vox::section::Settings VoxVoice::choirSettings(VoiceContext& ctx) const {
   s.seconds = 0.001f * ctx.get(synth.choirTiming);
   s.differ = ctx.get(synth.choirVoices);
   s.width = ctx.get(synth.choirWidth);
+  using namespace vox::section;
+  const float lead = s.size > 1 ? Section::leaderPlace(s) : 0.f;
+  for (int k = 0; k < kMouths; ++k) flatPan(kPlace[k] * s.width, s.pan[k]);
+  flatPan(lead, s.pan[kMouths]);
+  if (s.size <= 1) s.pan[kMouths][0] = s.pan[kMouths][1] = 1.f;
+  if (synth.stage.on) {  // in metres, as the microphones see them (docs/mics.md)
+    for (int k = 0; k < kMouths; ++k) vox::stage::gains(synth.stage, kPlace[k] * s.width * vox::stage::kHalfWidth, kRow[k], s.pan[k][0], s.pan[k][1]);
+    vox::stage::gains(synth.stage, lead * vox::stage::kHalfWidth, s.size > 1 ? kLeaderRow : 0.f, s.pan[kMouths][0], s.pan[kMouths][1]);
+  }
   return s;
 }
 
@@ -1392,11 +1428,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
   singerTone = ctx.choice(synth.who) - 1;
   const bool toned = singerTone >= 0 && !consonant;
   const auto section = choirSettings(ctx);
+  if (choirNew) leadPan[0] = -1.f;  // (a new note starts in place)
   if (choirNew || (!choirOn && section.size > 1)) {
     choirOn = section.size > 1;
     if (choirOn) choir.start(choirSeed, section, choirNew);
-    choirFresh = choirNew;
-    if (!choirNew) choirPlace = 0.f;
     choirScale = choirOn ? choir.scale() : 1.f;
     choirNew = false;
   } else if (choirOn && choirNote) {
@@ -1538,15 +1573,10 @@ void VoxVoice::render(VoiceContext& ctx, Buffer& out) {
     for (int i = 0; i < out.frames; ++i) buf[i] *= choirScale + by * float(i + 1);
     choirScale = to;
   }
-  if (choirOn) {
-    const float to = vox::section::Section::leaderPlace(section);
-    choirPlace = choirFresh ? to : choirPlace + (1.f - std::exp(-dt / 0.05f)) * (to - choirPlace);
-    choirFresh = false;
-    const float a = (1.f + choirPlace) * 0.25f * vox::kPi, l = 1.4142136f * std::cos(a), r = 1.4142136f * std::sin(a);
-    for (int i = 0; i < out.frames; ++i) out.add(i, l * buf[i], r * buf[i]);
-  } else {
+  if (choirOn || synth.stage.on || (leadPan[0] >= 0.f && (leadPan[0] != 1.f || leadPan[1] != 1.f)))
+    vox::section::Section::add(buf, section.pan[vox::section::kMouths], leadPan, sr, out.left, out.right, out.frames);
+  else
     for (int i = 0; i < out.frames; ++i) out.add(i, buf[i]);
-  }
   if (fading) {
     fadeAge += dt;
     if (fadeAge > 1.5f * rel + choirTail) finished = true;

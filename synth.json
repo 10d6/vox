@@ -46,7 +46,11 @@
       "choir.tuning",
       "choir.timing",
       "choir.voices",
-      "choir.width"
+      "choir.width",
+      "mic.on",
+      "mic.distance",
+      "mic.elevation",
+      "mic.angle"
     ],
     "default": [
       "vowel.back",

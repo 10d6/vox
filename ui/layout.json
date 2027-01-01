@@ -68,6 +68,36 @@
       ]
     },
     {
+      "title": "Mics",
+      "power": "mic.on",
+      "info": "A pair of microphones in front of the singers, and where these singers stand. The voice gets quieter with distance and the Room (FX, in the bar above) doesn't, so far mics are roomier. Without the Room, distance only changes the tone and the width.",
+      "controls": [
+        {
+          "param": "mic.distance",
+          "size": "large",
+          "info": "From the mics to the front row. Near: dry and wide, and the nearest singers stand out. Far: blended, narrower and roomier. The loudness stays about the same."
+        },
+        {
+          "param": "mic.elevation",
+          "info": "How high the mics are: 0 level with the mouths, 90 straight above."
+        },
+        {
+          "param": "mic.angle",
+          "info": "Round the singers: 0 in front, 90 on their left, 180 behind. A voice is bright in front and dull behind."
+        },
+        {
+          "param": "stage.side",
+          "label": "Left–right",
+          "info": "Where these singers stand, seen from the front, in metres. In a choir each voice has its own place; link the mic controls to move the mics for all."
+        },
+        {
+          "param": "stage.back",
+          "label": "Back",
+          "info": "How far behind the front row they stand, in metres: quieter, later and roomier, most of all with near mics."
+        }
+      ]
+    },
+    {
       "title": "Lyrics",
       "wide": true,
       "controls": [
@@ -551,6 +581,36 @@
         ]
       },
       "why": "Only with more than one of Singers, and not on Modelled."
+    },
+    "mic.distance": {
+      "when": {
+        "param": "mic.on"
+      },
+      "why": "Turn on Mics first."
+    },
+    "mic.elevation": {
+      "when": {
+        "param": "mic.on"
+      },
+      "why": "Turn on Mics first."
+    },
+    "mic.angle": {
+      "when": {
+        "param": "mic.on"
+      },
+      "why": "Turn on Mics first."
+    },
+    "stage.side": {
+      "when": {
+        "param": "mic.on"
+      },
+      "why": "Turn on Mics first."
+    },
+    "stage.back": {
+      "when": {
+        "param": "mic.on"
+      },
+      "why": "Turn on Mics first."
     }
   }
 }
