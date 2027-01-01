@@ -55,9 +55,9 @@ for preset, key in (("section-sopranos", 72), ("section-basses", 48)):
 
 # The SATB multis: each part alone, one plain singer, on four-note chords
 CHORDS = [(48, 55, 64, 72), (53, 57, 65, 74), (43, 55, 59, 71), (45, 57, 64, 69)]  # B T A S
-for name in ("choir-satb", "choir-cathedral", "choir-quartet"):
+for name in ("choir-satb", "choir-cathedral", "choir-quartet", "choir-conductor"):
     for part, want in enumerate((3, 2, 1, 0)):
-        m = load(f"multis/{name}.json"); m["bus"]["on"] = False; m["parts"][part]["solo"] = True
+        m = load(f"multis/{name}.json"); m["bus"]["on"] = False; m["links"]["params"].pop("mic.on", None); m["parts"][part]["solo"] = True
         for q in m["parts"]: q.setdefault("params", {}).update({"choir.size": 1, "vib.depth": 0})
         ev = [{"t": round(.2 + i + .01 * k, 3), "on": n, "vel": 90} for i, c in enumerate(CHORDS) for k, n in enumerate(c)] + [{"t": round(1.1 + i, 3), "off": n} for i, c in enumerate(CHORDS) for n in c]
         x, sr = render({"multi": m}, sorted(ev, key=lambda e: e["t"]), 5); got = []

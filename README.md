@@ -20,6 +20,7 @@ and played through Vox's own voice. The research behind it is in
 | [`PLAN.md`](PLAN.md) | milestones, decisions, what's next |
 | [`docs/singer-tones.md`](docs/singer-tones.md) | the five singers: how their vowels were learned, what each control does to them |
 | [`docs/choir.md`](docs/choir.md) | sections of up to 12 singers, and the SATB choirs |
+| [`docs/mics.md`](docs/mics.md) | microphone placement and the stage |
 | [`docs/techniques.md`](docs/techniques.md) | slurs, scoops, falls, runs, straight tone, and their keys |
 | [`docs/lyrics.md`](docs/lyrics.md) | typing lyrics; how syllables follow the notes |
 | [`docs/speech-edges.md`](docs/speech-edges.md) | how consonants are sung, scores, remaking the data |
@@ -54,6 +55,7 @@ python3 tools/test_clicks.py build/vox_render  # no clicks or bursts in random p
 python3 tools/test_techniques.py build/vox_render # scoops, falls, runs: the pitch
 python3 tools/test_settings.py build/vox_render   # each setting works on the singers, or is greyed out
 python3 tools/test_section.py build/vox_render    # the choir: size, level, width, who sings what
+python3 tools/test_mics.py build/vox_render       # microphones and the stage
 python3 tools/check_docs.py build/vox_render      # docs/parameters.md matches the build
 ```
 

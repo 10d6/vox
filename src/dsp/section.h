@@ -25,6 +25,7 @@ constexpr int kFrames = 32;          // spectra of the leader remembered
 constexpr float kSize[kMouths] = {0.9f, -1.f, -0.35f, 0.5f};   // mouths' sizes, in standard deviations...
 constexpr float kSizeSpread = 0.05f;                           // ...of this much of the tract's length
 constexpr float kPlace[kMouths] = {-0.85f, 0.85f, 0.35f, -0.35f};  // where they stand
+constexpr float kRow[kMouths] = {0.f, 0.f, -0.9f, -0.9f}, kLeaderRow = -0.3f;  // m, with the mics on: in two rows
 constexpr float kVibRateSpread = 0.4f, kVibDepthSpread = 0.35f;    // Hz; share (research choir.md §1)
 constexpr float kLevelSpread = 1.5f, kRdSpread = 0.15f;            // dB
 constexpr float kDriftHz = 0.25f, kDriftShare = 0.5f;  // each one's pitch wanders by half its usual error
@@ -39,7 +40,13 @@ struct Settings {
   float seconds = 0.03f; // how far apart they start
   float differ = 0.5f;   // 0 one voice many times ... 1 as different as the singers measured
   float width = 0.7f;
+  float pan[kMouths + 1][2] = {};  // left and right for each mouth, and last the leader
 };
+inline void flatPan(float place, float* lr) {
+  const float a = (1.f + place) * 0.25f * kPi;
+  lr[0] = 1.4142136f * std::cos(a);
+  lr[1] = 1.4142136f * std::sin(a);
+}
 
 // What the leader does, a step at a time.
 struct Lead { float f0 = 220.f, gain = 0.f, rd = 1.f, vib = 0.f, breath = 0.f, vibRate = 5.3f, jitter = 0.f, shimmer = 0.f; };
@@ -73,6 +80,7 @@ class Section {
       m.share = fresh && i + 1 < s.size ? 1.f : 0.f;
     }
     for (auto& p : past_) p = Lead{};
+    for (auto& p : pan_) p[0] = -1.f;
     at_ = 0; toTick_ = 0; frames_ = 0; clock_ = 0;
     for (int k = 0; k < kMouths; ++k) { mouth_[k].filter.clear(); mouth_[k].breath = mouth_[k].low = mouth_[k].lp1 = mouth_[k].lp2 = 0.f; }
     for (int k = 0; k < kMouths / 2; ++k) hop_[k] = k * int(0.5f * kHop * sr_);
@@ -102,6 +110,24 @@ class Section {
     return s.size > 1 ? -sum * s.width * std::min(1.f, 3.f / float(s.size)) : 0.f;
   }
   float tail(const Settings& s) const { return 3.4641f * s.seconds + 0.01f; }  // s: the last one in is the last one out
+  // Adds x at its place, moving there over ~30 ms (at once if `now` is negative: a new note).
+  static void add(const float* x, const float* to, float* now, float sr, float* l, float* r, int n) {
+    if (now[0] < 0.f) { now[0] = to[0]; now[1] = to[1]; }
+    if (now[0] == to[0] && now[1] == to[1]) {
+      for (int i = 0; i < n; ++i) { l[i] += to[0] * x[i]; r[i] += to[1] * x[i]; }
+      return;
+    }
+    const float ease = 1.f - std::exp(-float(n) / (0.03f * sr));
+    float next[2];
+    for (int c = 0; c < 2; ++c) next[c] = std::fabs(to[c] - now[c]) < 1e-4f ? to[c] : now[c] + ease * (to[c] - now[c]);
+    for (int i = 0; i < n; ++i) {
+      const float t = float(i + 1) / float(n);
+      l[i] += (now[0] + t * (next[0] - now[0])) * x[i];
+      r[i] += (now[1] + t * (next[1] - now[1])) * x[i];
+    }
+    now[0] = next[0];
+    now[1] = next[1];
+  }
   // The leader's spectrum, each time it has a new one.
   void remember(const edge::Frame& f) {
     Kept& k = kept_[frames_ % kFrames];
@@ -126,8 +152,7 @@ class Section {
     for (int k = 0; k < mouths; ++k) {
       float wet[sk::kControlBlock] = {};
       mouth_[k].filter.process(dry_[k], wet, n);
-      const float a = (1.f + kPlace[k] * s.width) * 0.25f * kPi, gl = 1.4142136f * std::cos(a), gr = 1.4142136f * std::sin(a);
-      for (int i = 0; i < n; ++i) { l[i] += gl * wet[i]; r[i] += gr * wet[i]; }
+      add(wet, s.pan[k], pan_[k], sr_, l, r, n);
     }
     clock_ += n;
   }
@@ -151,7 +176,7 @@ class Section {
 
   float dry_[kMouths][sk::kControlBlock] = {};
   float kDrift_ = 0.f, kFlutter_ = 0.f, kBreathHp_ = 0.f, kBreathLp_ = 0.f, breathNow_ = 0.f;
-  float sr_ = 48000.f, scale_ = 1.f;
+  float sr_ = 48000.f, scale_ = 1.f, pan_[kMouths][2] = {};
   Member member_[kMost - 1];
   Mouth mouth_[kMouths];
   Lead past_[kPast];

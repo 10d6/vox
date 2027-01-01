@@ -9,6 +9,7 @@ A **choir** is a multi with a section per part (`multis/`). Code: `src/dsp/secti
 | Multi | What plays what |
 |---|---|
 | Choir: SATB, Choir: Cathedral, Quartet | Sopranos take the highest key (from C4), basses the lowest (up to B3), altos and tenors what's between, split at B♭3. 8, 12 and 1 singers a part |
+| Choir: Conductor, Hall seat, Nave | the same, standing on a stage in front of microphones ([`mics.md`](mics.md)) |
 | Choir: Women, Choir: Men | the top (or bottom) key to one section, the rest to the other |
 | Choir: Chords | no sharing out: men below, women above, crossfading around C4. For pads and for more than four notes |
 
@@ -35,7 +36,8 @@ little ragged. Each has their own:
 **Four mouths.** A singer's source is cheap, and the mouth (a filter and its design) is most of the cost. Filters are linear, so
 the others share four mouths, each at its own place in the stereo. With *Different voices* up, each is another
 learned singer of the same sex, and another size (5 % standard deviation at 0.5). Up to 5 singers, everyone has their own
-mouth. People stop counting voices at about four (research §5), which is why four should do; **no listening test has confirmed it yet**.
+mouth. People stop counting voices at about four (research §5), which is why four should do. The owner finds 12
+singers sometimes worth it over 8, depending on the settings.
 
 The leader makes the breath noise and the noisy consonants for all, so an s stays one s.
 

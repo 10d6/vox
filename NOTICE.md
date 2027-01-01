@@ -86,3 +86,11 @@ Multi-Speaker English TTS Dataset (E. Bakhturina, V. Lavrukhin, B. Ginsburg, Y. 
 arXiv:2104.01497, http://www.openslr.org/109), licensed under the Creative Commons Attribution 4.0
 International licence (https://creativecommons.org/licenses/by/4.0/). Changed: the recordings were cut
 into speech transitions, analysed into band spectra and selected. No endorsement is implied.
+
+## Voice directivity
+
+The levels by direction in `src/dsp/stage.h` are from table B.3 of C. Hopkins, S. Graetzer and G. Seiffert, "Sound power of
+speech between 63 Hz and 20 kHz at a normal vocal effort level", Acta Acustica 2026, 10, 63
+(https://doi.org/10.1051/aacus/2026053), licensed under the Creative Commons Attribution 4.0 International licence
+(https://creativecommons.org/licenses/by/4.0/). Changed: octave bands only, some directions interpolated. No endorsement is
+implied.
