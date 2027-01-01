@@ -287,6 +287,7 @@ struct Vox : Synth {
   Param onsetType, onsetVel, legTime, legOvershoot, legPrep, outGain, variation;
   // Physical layer (M1): the model's own settings, the base the intent controls move from.
   Param length, back, close, glide, move, startWith, scoopWhen, scoopFrom, scoopDepth, scoopTime, scoopShape, scoopAbove, scoopVary, fallWhen, fallDepth, fallTime, runWhen, runKey, runScaleP, runSpeed, rd, breath, rough, vibDepth, vibRate, vibOnset, vibIrregular, nasal;
+  Param reverbOn, reverbMix, reverbSpace, reverbDecay, reverbPredelay, reverbDamping;
   Param micOn, micDistance, micElevation, micAngle, stageSide, stageBack;
   vox::stage::Setup stage;  // where this part stands and the mics are (set in processEvents)
   vox::stage::Desk desk;
@@ -534,6 +535,12 @@ struct Vox : Synth {
     micAngle = b.add("mic.angle").name("Mic angle").range(-180, 180).def(0).unit("°").group("Mics");
     stageSide = b.add("stage.side").name("Stands left–right").range(-6, 6).def(0).unit("m").group("Mics");
     stageBack = b.add("stage.back").name("Stands back").range(0, 10).def(0).unit("m").group("Mics");
+    reverbOn = b.add("reverb.on").name("Reverb").toggle().def(0).group("Reverb");
+    reverbMix = b.add("reverb.mix").name("Reverb amount").range(0, 100).def(30).unit("%").modulatable().group("Reverb");
+    reverbSpace = b.add("reverb.space").name("Reverb space").choices({"Room", "Chamber", "Hall", "Cathedral", "Plate"}).def(2).group("Reverb");
+    reverbDecay = b.add("reverb.decay").name("Reverb decay").range(0.25, 4).log().def(1).unit("×").group("Reverb");
+    reverbPredelay = b.add("reverb.predelay").name("Reverb pre-delay").range(0, 200).def(15).unit("ms").group("Reverb");
+    reverbDamping = b.add("reverb.damping").name("Reverb damping").range(0, 100).def(50).unit("%").group("Reverb");
     nasal = b.add("tract.nasal").name("Nasal").range(0, 2).def(0).unit("cm²").modulatable().group("Tract");
 
     b.kitDefault("env1.attack", 0.003);  // the onset (onset.type) shapes the attack instead
@@ -547,23 +554,52 @@ struct Vox : Synth {
     if (!lfBuilt) { lfTable.build(); lfBuilt = true; }
     edgeTables.build(float(info.sampleRate));
     desk.prepare(float(info.sampleRate));
+    rate = float(info.sampleRate);
+    reverb.prepare(info.sampleRate);
     envRelease = info.param("env1.release");
     for (auto& ch : noteSyl) for (auto& n : ch) n = -1;
   }
 
-  // The microphones, after the voices. The shared room hears the singers from all round, not as the mics do.
+  // After the voices: the microphones, then this voice's own reverb. Both it and the shared Room hear the singers
+  // from all round, not as the mics do; and the Room doesn't hear the reverb (docs/mics.md).
   void processGlobal(GlobalContext& ctx, Buffer& io) override {
     bypassed = ctx.fxBypassed();
     stage.on = ctx.on(micOn) && !bypassed;
-    if (desk.idle(stage)) return;
+    const int n = std::min(io.frames, kControlBlock);
+    const bool on = ctx.on(reverbOn) && !bypassed;
+    const Ramp amount = ctx.ramp(reverbMix);
+    const float step = 1.f / (0.02f * rate);
+    const bool mics = !desk.idle(stage), wet = on || reverbIn > 0.f;
+    if (!mics && !wet && !reverbRings) return;
+    const int space = ctx.choice(reverbSpace);
+    const float decay = ctx.get(reverbDecay);
     const auto bus = ctx.bus();
-    float l[kControlBlock], r[kControlBlock];
-    desk.process(stage, bus.shared, bus.wetGain, bus.space, bus.decay, io.left, io.right, l, r, io.frames);
-    if (bus.shared) {
+    float l[kControlBlock], r[kControlBlock], wl[kControlBlock], wr[kControlBlock];
+    if (mics) {
+      float w = bus.shared ? vox::stage::roomPower(bus.space, bus.wetGain, bus.decay) : 0.f;
+      if (on) w += vox::stage::roomPower(space, kReverbWet * 0.01f * amount.at(n - 1), decay);
+      desk.process(stage, w, io.left, io.right, l, r, n);
+    } else {
+      std::copy(io.left, io.left + n, l);
+      std::copy(io.right, io.right + n, r);
+    }
+    if (bus.shared && (mics || wet)) {
       Buffer s = ctx.send();
-      for (int i = 0; i < io.frames; ++i) s.add(i, l[i], r[i]);
+      for (int i = 0; i < n; ++i) s.add(i, l[i], r[i]);
+    }
+    const dsp::Reverb::Settings st{space, decay, 1.f, ctx.get(reverbDamping), ctx.get(reverbPredelay), 0.f, 80.f, 12000.f, on && amount.at(n - 1) > 0.f};
+    reverbRings = reverb.process(st, l, r, wl, wr, n);
+    for (int i = 0; i < n; ++i) {
+      reverbIn = std::clamp(reverbIn + (on ? step : -step), 0.f, 1.f);
+      const float g = reverbIn * kReverbWet * 0.01f * amount.at(i);
+      io.left[i] += g * wl[i];
+      io.right[i] += g * wr[i];
     }
   }
+  static constexpr float kReverbWet = 0.5f;  // at 100 %: the shared Room's at +6 dB
+  dsp::Reverb reverb;
+  float reverbIn = 0.f, rate = 48000.f;  // (its switch, faded)
+  bool reverbRings = false;
   bool bypassed = false;  // (the page's Bypass FX)
 
   std::unique_ptr<Voice> makeVoice() override { return std::make_unique<VoxVoice>(*this); }

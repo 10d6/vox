@@ -36,6 +36,7 @@
       "vowel.close",
       "vowel.start",
       "voice.dynamics",
+      "voiceMode",
       "voice.bright",
       "src.breath",
       "vib.depth",
@@ -50,12 +51,17 @@
       "mic.on",
       "mic.distance",
       "mic.elevation",
-      "mic.angle"
+      "mic.angle",
+      "reverb.on",
+      "reverb.mix",
+      "reverb.space",
+      "reverb.decay"
     ],
     "default": [
       "vowel.back",
       "vowel.close",
-      "voice.dynamics"
+      "voice.dynamics",
+      "voiceMode"
     ]
   }
 }

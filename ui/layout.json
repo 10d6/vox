@@ -70,7 +70,7 @@
     {
       "title": "Mics",
       "power": "mic.on",
-      "info": "A pair of microphones in front of the singers, and where these singers stand. The voice gets quieter with distance and the Room (FX, in the bar above) doesn't, so far mics are roomier. Without the Room, distance only changes the tone and the width.",
+      "info": "A pair of microphones in front of the singers, and where these singers stand. The voice gets quieter with distance and a room doesn't, so far mics are roomier. Turn on the Room (FX, in the bar above) or this voice's own Reverb: without either, distance only changes the tone and the width.",
       "controls": [
         {
           "param": "mic.distance",
@@ -94,6 +94,39 @@
           "param": "stage.back",
           "label": "Back",
           "info": "How far behind the front row they stand, in metres: quieter, later and roomier, most of all with near mics."
+        }
+      ]
+    },
+    {
+      "title": "Reverb",
+      "power": "reverb.on",
+      "info": "A reverb for this voice alone. In a multi the Room (FX, in the bar above) is the one everybody shares; with both on you hear both, side by side.",
+      "controls": [
+        {
+          "param": "reverb.mix",
+          "label": "Amount",
+          "size": "large",
+          "info": "How loud the reverb is. With Mics on, the distance changes the balance too."
+        },
+        {
+          "param": "reverb.space",
+          "label": "Space",
+          "type": "menu"
+        },
+        {
+          "param": "reverb.decay",
+          "label": "Decay",
+          "info": "How long it rings, against the space's own length."
+        },
+        {
+          "param": "reverb.predelay",
+          "label": "Pre-delay",
+          "info": "The gap before the reverb starts. Longer keeps the voice clear and close."
+        },
+        {
+          "param": "reverb.damping",
+          "label": "Damping",
+          "info": "How quickly the highs die away: 50 is the space's own, more is darker."
         }
       ]
     },
@@ -611,6 +644,36 @@
         "param": "mic.on"
       },
       "why": "Turn on Mics first."
+    },
+    "reverb.mix": {
+      "when": {
+        "param": "reverb.on"
+      },
+      "why": "Turn on Reverb first."
+    },
+    "reverb.space": {
+      "when": {
+        "param": "reverb.on"
+      },
+      "why": "Turn on Reverb first."
+    },
+    "reverb.decay": {
+      "when": {
+        "param": "reverb.on"
+      },
+      "why": "Turn on Reverb first."
+    },
+    "reverb.predelay": {
+      "when": {
+        "param": "reverb.on"
+      },
+      "why": "Turn on Reverb first."
+    },
+    "reverb.damping": {
+      "when": {
+        "param": "reverb.on"
+      },
+      "why": "Turn on Reverb first."
     }
   }
 }

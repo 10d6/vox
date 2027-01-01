@@ -34,6 +34,12 @@ constexpr float kBusWetUsual = 0.25f * 0.501187f;
 // The shared room's power against the voice's, at its usual level (tools/test_mics.py --room)
 constexpr float kRoomPower[5] = {0.43f, 0.27f, 0.29f, 0.27f, 0.38f};
 
+// A room's power against the voice's, at a wet gain and a decay of its own.
+inline float roomPower(int space, float wet, float decay) {
+  const float m = wet / kBusWetUsual;
+  return kRoomPower[std::clamp(space, 0, 4)] * std::max(decay, 0.f) * m * m;
+}
+
 struct Setup {
   bool on = false;
   float distance = kReference, elevation = 15.f, angle = 0.f;  // m, degrees, degrees
@@ -223,8 +229,9 @@ class Desk {
     was_ = Setup{};
   }
   bool idle(const Setup& s) const { return !s.on && mix_ <= 0.f; }
-  // l, r: the part, in place. roomL, roomR: what the shared room should get, if it's on.
-  void process(const Setup& s, bool shared, float wet, int space, float decay, float* l, float* r, float* roomL, float* roomR, int n) {
+  // l, r: the part, in place. `w`: the power of the rooms it's heard in, against the voice's at kReference
+  // (roomPower). roomL, roomR: what those rooms should get.
+  void process(const Setup& s, float w, float* l, float* r, float* roomL, float* roomR, int n) {
     if (mix_ <= 0.f) was_.distance = -1.f;
     float top = 0.f;
     for (int i = 0; i < n; ++i) top = std::max({top, std::fabs(l[i]), std::fabs(r[i])});
@@ -249,7 +256,6 @@ class Desk {
     }
     // The voice falls with distance and the room doesn't. An engineer turns the whole lot back up, so the loudness stays
     // and the balance moves. By the front row's distance, not each part's: those behind stay behind.
-    const float m = shared ? wet / kBusWetUsual : 0.f, w = kRoomPower[std::clamp(space, 0, 4)] * std::max(decay, 0.f) * m * m;
     const float near = std::max(kNearest, s.distance), d = kReference / std::sqrt(near * near + s.spread * s.spread);
     const float turnUp = std::sqrt((1.f + w) / (d * d + w)), level = turnUp * kReference / dist;
     const float ease = 1.f - std::exp(-float(n) / (0.03f * sr_));

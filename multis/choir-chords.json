@@ -60,7 +60,8 @@
       "vowel.back": 0.612,
       "vowel.close": 0.0,
       "vowel.start": "Vowel",
-      "voice.dynamics": -8
+      "voice.dynamics": -8,
+      "voiceMode": "Poly"
     }
   }
 }

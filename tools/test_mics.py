@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The microphones and the stage: do they do what docs/mics.md says?
+"""The microphones, the stage and a voice's own reverb: do they do what docs/mics.md says?
 
     python3 tools/test_mics.py build/vox_render           # needs numpy and soundfile
     python3 tools/test_mics.py build/vox_render --room    # each space's power against the voice (stage.h, kRoomPower)
@@ -71,4 +71,23 @@ q = dict(mic_on=1, mic_distance=2, choir_size=1); late = at(play(stage_back=6, *
 check(10 < late < 25, f"and later: {late:.0f} ms for 6 m (sound takes 17)")
 a, b = (db(play(mic_on=1, mic_distance=d, choir_size=1, space=2)[48000:130000]) for d in (.5, 3))
 check(abs(a - b) < 2.5, f"one singer is as loud at 0.5 m as at 3 ({a - b:+.1f} dB)")
+# A voice's own reverb
+plain = play()
+check(np.array_equal(plain, play(reverb_mix=90, reverb_space=3, reverb_decay=3, reverb_predelay=90, reverb_damping=10)), "reverb off, its settings change nothing")
+n = lambda *x: min(map(len, x))
+for i, sp in enumerate(SPACES):
+    own = db(play(reverb_on=1, reverb_space=i, reverb_mix=25, reverb_predelay=0) - plain) - db(plain); room = wetness(i)
+    check(abs(own - room) < 2, f"{sp}: 25 % is as loud as the shared Room at its usual level ({own:.1f} and {room:.1f} dB)")
+q = dict(reverb_on=1, reverb_space=4, reverb_mix=40)
+both, mine, room = play(space=2, **q), play(**q), play(space=2); k = n(both, mine, room, plain)
+check(db(both[:k] - (mine[:k] + room[:k] - plain[:k])) < db(room[:k] - plain[:k]) - 40, "with the Room on too, both are heard and the Room doesn't hear the reverb")
+q = dict(reverb_on=1, reverb_mix=50, mic_on=1, mic_elevation=10)
+lev = [db(play(mic_distance=d, **q)[48000:130000]) for d in (.5, 2, 8, 16)]; far = [db(play(mic_distance=d, **q) - play(mic_distance=d, **{**q, "reverb_mix": 0})) for d in (2, 16)]
+check(max(lev) - min(lev) < 3, "mics in the voice's own reverb: as loud at every distance (" + ", ".join(f"{v - lev[1]:+.1f}" for v in lev) + " dB at 0.5, 2, 8, 16 m)")
+x = play(reverb_on=1, reverb_mix=50, reverb_decay=.25, length=6)
+check(db(x[-4800:]) < -90, f"it dies away ({db(x[-4800:]):.0f} dB)")
+# Voice Mode on the choirs' Linked bar: every part keeps its own until it's moved, and Poly reaches them all
+import glob
+for f in sorted(glob.glob(os.path.join(ROOT, "multis/*.json"))):
+    check("voiceMode" in json.load(open(f))["links"]["params"], f"{os.path.basename(f)[:-5]}: Voice Mode is linked")
 print("bad" if bad else "OK"); sys.exit(1 if bad else 0)
