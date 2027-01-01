@@ -8,7 +8,7 @@ the working plan; update it when a milestone lands or a decision changes.
 ## Where it stands (1 January 2027)
 
 **Choir (M4) is the work in hand**, the owner's choice: sections and SATB multis are in ([`docs/choir.md`](docs/choir.md)), and he likes them;
-microphones and a stage ([`docs/mics.md`](docs/mics.md)) are out for his ears.
+microphones and a stage ([`docs/mics.md`](docs/mics.md)) too. Each voice can have its own reverb; Voice Mode is on the Linked bar.
 
 The singer voices are the main sound, with expressive slurs and techniques, one control for each job, and a few consonants to
 start notes with. Lyrics work and are on hold. The owner called this a good stopping point.

@@ -20,7 +20,10 @@
         "stage.back": 0,
         "choir.width": 0.6,
         "choir.size": 12
-      }
+      },
+      "unlinked": [
+        "voiceMode"
+      ]
     },
     {
       "preset": "section-tenors",
@@ -29,7 +32,10 @@
         "stage.back": 2.5,
         "choir.width": 0.6,
         "choir.size": 12
-      }
+      },
+      "unlinked": [
+        "voiceMode"
+      ]
     },
     {
       "preset": "section-basses",
@@ -96,7 +102,8 @@
       "mic.on": 1,
       "mic.distance": 14,
       "mic.elevation": 10,
-      "mic.angle": 0
+      "mic.angle": 0,
+      "voiceMode": "Legato"
     }
   },
   "chordWait": 20

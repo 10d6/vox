@@ -81,6 +81,19 @@ Details: [`mics.md`](mics.md). In the Mics panel; the last two are labelled Left
 | `stage.side` | Stands left–right | −6–6 m | 0 | Where these singers stand, seen from the front. |
 | `stage.back` | Stands back | 0–10 m | 0 | Behind the front row. |
 
+## Reverb
+
+This voice's own, beside a multi's shared Room: [`mics.md`](mics.md).
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `reverb.on` | Reverb | off/on | off | |
+| `reverb.mix` | Reverb amount | 0–100 % | 30 | 25 is as loud as the Room at its usual level. Modulatable. |
+| `reverb.space` | Reverb space | Room, Chamber, Hall, Cathedral, Plate | Hall | |
+| `reverb.decay` | Reverb decay | 0.25–4 × | 1 | Against the space's own length. |
+| `reverb.predelay` | Reverb pre-delay | 0–200 ms | 15 | |
+| `reverb.damping` | Reverb damping | 0–100 % | 50 | More is darker. |
+
 ## Techniques
 
 Details and sources: [`techniques.md`](techniques.md). Held keys: C1 scoop, D1 fall, E1 run, F1 straight tone.

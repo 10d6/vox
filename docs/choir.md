@@ -16,7 +16,9 @@ A **choir** is a multi with a section per part (`multis/`). Code: `src/dsp/secti
 - Sopranos and basses are in Legato, so a melody or bass line slurs when its keys overlap.
 - The multis wait 20 ms after a chord's first key before sharing it out, so a hand that isn't quite together doesn't send the
   sopranos through every note on the way.
-- **Linked**: the vowel, its start consonant and Dynamics move every part together. Any other control on the list can be added.
+- **Linked**: the vowel, its start consonant, Dynamics and Voice Mode move every part together. Any other control on the list can be
+  added. In the SATB choirs the altos and tenors don't follow Voice Mode (open dots): they stay in Poly, because they get every
+  note between the outer two and Legato would drop all but one. Click their dots to link them.
 - A lone note from C4 up is the sopranos', below it the basses'.
 
 ## How a section is made
