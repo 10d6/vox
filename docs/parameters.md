@@ -56,6 +56,18 @@ Details and sources: [`transitions.md`](transitions.md).
 | `legato.prep` | Preparation | 0–100 ct | 9 | Dip the other way before the glide (which waits 15 ms for it, after notes over 0.3 s). |
 | `out.gain` | Output | −24–24 dB | 0 | Level after the voice. |
 
+## Section
+
+Details: [`choir.md`](choir.md). Not on Modelled.
+
+| ID | Name | Range | Default | Notes |
+|---|---|---|---|---|
+| `choir.size` | Singers | 1–12 | 1 | People on each note. |
+| `choir.tuning` | Pitch spread | 0–40 ct | 10 | Standard deviation of their pitch errors. |
+| `choir.timing` | Timing spread | 0–80 ms | 25 | Standard deviation of how late they are, behind the leader. |
+| `choir.voices` | Different voices | 0–1 | 0.5 | How much their mouths and tones differ. |
+| `choir.width` | Width | 0–1 | 0.7 | Across the stereo. |
+
 ## Techniques
 
 Details and sources: [`techniques.md`](techniques.md). Held keys: C1 scoop, D1 fall, E1 run, F1 straight tone.

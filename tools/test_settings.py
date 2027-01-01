@@ -23,7 +23,7 @@ S = {"voice.dynamics": (-24, 0, 2), "voice.variation": (0, 2, .3), "voice.velDyn
      "vib.depth": (0, 100, .5), "vib.rate": (4, 8, .5), "vib.onset": (0, 1.5, .5), "vib.irregular": (0, 1, .5)}
 MOVING = {"vowel.glide"}  # needs the vowel to change
 GREY = json.load(open(os.path.join(ROOT, "ui/layout.json")))["enabledWhen"]
-grey = {k for k, v in GREY.items() if any(c.get("param") == "voice.singer" for c in v["when"].get("all", [v["when"]]))}
+grey = {k for k, v in GREY.items() if any(c.get("param") == "voice.singer" and "is" in c for c in v["when"].get("all", [v["when"]]))}
 
 
 def mel(x, sr, n=1024, bands=36):

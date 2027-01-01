@@ -466,6 +466,7 @@ class Singer {
   // The vibrato now, and a quarter cycle ahead (semitones).
   float vibrato() const { return vibNow_; }
   float vibratoRise() const { return vibRise_; }
+  float vibratoDepth() const { return vibDepth_; }  // cents, as its onset and slurs leave it
   // A note starts (not a legato change): vibrato depth ramps up again from here.
   void noteOn() { vibAge_ = 0.f; duckAge_ = 1e3f; }
   // A legato note change: the vibrato dips to 35 % depth over 40 ms and recovers over ~250 ms, so
@@ -517,6 +518,7 @@ class Singer {
           else bump = std::exp(-(duckAge_ - 0.04f) / 0.12f);
           depth *= 1.f - 0.65f * bump;
         }
+        vibDepth_ = depth;
         vibPhase_ += 2 * kPi * rate * dt; if (vibPhase_ > 2 * kPi) vibPhase_ -= 2 * kPi;
         // variation: four slow unit-variance random processes (pitch slow and fast, loudness, Rd)
         static constexpr float kHz[4] = {noise::kSlowHz, noise::kFastHz, noise::kAmpHz, noise::kRdHz};
@@ -581,7 +583,7 @@ class Singer {
   float fsOut_ = 48000.f, fsIn_ = 96000.f;
   LFSource src_; Tract tract_; Decimator2 dec_, decTap_; Rng rng_, fricRng_;
   VoiceParams p_;
-  float vibNow_ = 0.f, vibRise_ = 0.f;
+  float vibNow_ = 0.f, vibRise_ = 0.f, vibDepth_ = 0.f;
   float vibPhase_ = 0.f, wander_[4] = {0, 0, 0, 0}, ampWander_ = 1.f, dc_ = 0.f, dcIn_ = 0.f;
   float noiseLow_ = 0.f, noiseLp1_ = 0.f, noiseLp2_ = 0.f, kNoiseHp_ = 0.02f, kNoiseLp_ = 0.2f;
   float vibAge_ = 0.f, wanderRate_ = 0.f, wanderDepth_ = 0.f, duckAge_ = 1e3f;

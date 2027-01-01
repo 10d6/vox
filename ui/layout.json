@@ -42,6 +42,32 @@
       ]
     },
     {
+      "title": "Section",
+      "controls": [
+        {
+          "param": "choir.size",
+          "size": "large",
+          "info": "How many people sing each note. 1 is a soloist. Not for the Modelled singer."
+        },
+        {
+          "param": "choir.tuning",
+          "info": "How far apart the singers are in pitch (about two thirds are within this of the note). Good choirs: about 10 cents; loose ones: 20 or more."
+        },
+        {
+          "param": "choir.timing",
+          "info": "How raggedly they start, slur and stop. They follow the leader, so a note still starts at once."
+        },
+        {
+          "param": "choir.voices",
+          "info": "How much the singers' voices differ: 0 is one voice many times; 1 mixes very different singers of the same kind."
+        },
+        {
+          "param": "choir.width",
+          "info": "How widely they stand across the stereo."
+        }
+      ]
+    },
+    {
       "title": "Lyrics",
       "wide": true,
       "controls": [
@@ -458,6 +484,73 @@
         "is": 0
       },
       "why": "The scale sets the depth. Turn Scoop from to Set depth to choose it."
+    },
+    "choir.size": {
+      "when": {
+        "param": "voice.singer",
+        "isNot": 0
+      },
+      "why": "Sections need one of the learned singers. Choose Female or Male in Singer."
+    },
+    "choir.tuning": {
+      "when": {
+        "all": [
+          {
+            "param": "voice.singer",
+            "isNot": 0
+          },
+          {
+            "param": "choir.size",
+            "isNot": 1
+          }
+        ]
+      },
+      "why": "Only with more than one of Singers, and not on Modelled."
+    },
+    "choir.timing": {
+      "when": {
+        "all": [
+          {
+            "param": "voice.singer",
+            "isNot": 0
+          },
+          {
+            "param": "choir.size",
+            "isNot": 1
+          }
+        ]
+      },
+      "why": "Only with more than one of Singers, and not on Modelled."
+    },
+    "choir.voices": {
+      "when": {
+        "all": [
+          {
+            "param": "voice.singer",
+            "isNot": 0
+          },
+          {
+            "param": "choir.size",
+            "isNot": 1
+          }
+        ]
+      },
+      "why": "Only with more than one of Singers, and not on Modelled."
+    },
+    "choir.width": {
+      "when": {
+        "all": [
+          {
+            "param": "voice.singer",
+            "isNot": 0
+          },
+          {
+            "param": "choir.size",
+            "isNot": 1
+          }
+        ]
+      },
+      "why": "Only with more than one of Singers, and not on Modelled."
     }
   }
 }

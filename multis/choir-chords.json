@@ -1,0 +1,66 @@
+{
+  "format": "sk.multi",
+  "version": 1,
+  "synth": "vox",
+  "name": "Choir: Chords",
+  "parts": [
+    {
+      "preset": "section-tenors",
+      "params": {
+        "voiceMode": 0,
+        "tract.length": 17.4
+      }
+    },
+    {
+      "preset": "section-sopranos",
+      "params": {
+        "voiceMode": 0,
+        "tract.length": 14.7
+      }
+    }
+  ],
+  "zones": [
+    {
+      "part": 0,
+      "key": [
+        30,
+        62
+      ],
+      "keyFade": [
+        0,
+        5
+      ]
+    },
+    {
+      "part": 1,
+      "key": [
+        58,
+        127
+      ],
+      "keyFade": [
+        5,
+        0
+      ]
+    }
+  ],
+  "bus": {
+    "on": true,
+    "space": "Hall",
+    "level": 0,
+    "decay": 1.0,
+    "size": 1,
+    "damping": 50,
+    "predelay": 15,
+    "lowCut": 80,
+    "highCut": 12000
+  },
+  "links": {
+    "on": true,
+    "params": {
+      "vowel.back": 0.612,
+      "vowel.close": 0.0,
+      "vowel.start": "Vowel",
+      "voice.dynamics": -8
+    }
+  }
+}

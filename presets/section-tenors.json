@@ -1,0 +1,41 @@
+{
+  "synthkit": 1,
+  "synth": "vox",
+  "patchVersion": 2,
+  "name": "Section: Tenors",
+  "params": {
+    "voice.register": 0,
+    "voice.dynamics": -8,
+    "voice.pitchLevel": 4,
+    "voice.ring": 0.1,
+    "voice.bright": -0.15,
+    "src.rd": 0.9,
+    "src.breath": 0.06,
+    "vib.depth": 28,
+    "vib.rate": 5.2,
+    "vib.onset": 0.4,
+    "vib.irregular": 0.5,
+    "onset.type": -0.1,
+    "onset.velocity": 0.4,
+    "vowel.back": 0.612,
+    "vowel.close": 0,
+    "voice.variation": 1,
+    "env1.release": 0.3,
+    "choir.size": 8,
+    "choir.tuning": 10,
+    "choir.timing": 25,
+    "choir.voices": 0.5,
+    "choir.width": 0.7,
+    "voice.singer": 3,
+    "tract.length": 17.0,
+    "voiceMode": 0,
+    "out.gain": 1
+  },
+  "mod": [
+    {
+      "src": "aftertouch",
+      "dst": "vib.depth",
+      "amt": 0.4
+    }
+  ]
+}
